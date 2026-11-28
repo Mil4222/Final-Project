@@ -67,7 +67,6 @@ df["log_area_sq_km"] = np.log(df["area_sq_km"])
 df["log_population"] = np.log(df["population"])
 df["log_pop_density"] = np.log(df["pop_density"])
 
-
 # possible variables cross
 cross_vars = {
     "log_current_gdp_capita": "GDP per capita (current $US)",
@@ -147,6 +146,16 @@ units = {
     "forest_ratio": "percentage point"
 }
 
+outcome_units = {
+    "hdi": "HDI points",
+    "pm25_pollution": "µg/m³",
+    "median_age": "years",
+    "life_expectancy": "years",
+    "unemployment_rate": "percentage point",
+    "log_constant_gdp_capita": "%"
+
+}
+
 # possible questions (start with 5 for each model) 
 # i decided to add specific controls for each question (now just placeholder)
 # cross: use more geo variables that don't change over time (or change little)
@@ -154,18 +163,18 @@ units = {
 # would be nice to add a continent control for geographic questions (only for cross -> it's time invariant)
 cross_questions = {
     "Is distance from the equator associated with HDI?": {"y": "hdi", "x": "distance_equator", "controls": ["log_population", "log_area_sq_km", "continent"]},
-    "Is forest coverage associated with air pollution?": {"y": "pm25_pollution", "x": "forest_ratio", "controls": ["distance_equator", "log_population", "log_area_sq_km", "continent"]},
-    "Is air pollution associated with life expectancy?": {"y": "life_expectancy", "x": "pm25_pollution", "controls": ["log_constant_gdp_capita", "urban_pop_perc", "forest_ratio", "continent"]},
-    "Is population density related to GDP per capita?": {"y": "log_constant_gdp_capita", "x": "log_pop_density", "controls": ["distance_equator", "urban_pop_perc", "log_population", "continent"]},
-    "Is distance from the equator associated with median age?": {"y": "median_age", "x": "distance_equator", "controls": ["log_constant_gdp_capita", "urban_pop_perc", "log_population", "continent"]}
+    "Is forest coverage associated with air pollution?": {"y": "pm25_pollution", "x": "forest_ratio", "controls": ["urban_pop_perc", "log_population", "continent", "log_constant_gdp_capita"]},
+    "Is air pollution associated with life expectancy?": {"y": "life_expectancy", "x": "pm25_pollution", "controls": ["log_constant_gdp_capita", "urban_pop_perc", "mean_edu_year", "continent"]},
+    "Is population density related to GDP per capita?": {"y": "log_constant_gdp_capita", "x": "log_pop_density", "controls": ["urban_pop_perc", "continent", "distance_equator"]},
+    "Is distance from the equator associated with median age?": {"y": "median_age", "x": "distance_equator", "controls": ["log_area_sq_km", "log_population", "continent"]}
 }
 
 panel_questions = {
-    "Is urbanization associated with HDI over time?": {"y": "hdi", "x": "urban_pop_perc", "controls": ["pm25_pollution", "log_population", "median_age"]},
+    "Is urbanization associated with HDI over time?": {"y": "hdi", "x": "urban_pop_perc", "controls": ["pm25_pollution", "log_population"]},
     "Is GDP per capita associated with life expectancy over time?": {"y": "life_expectancy", "x": "log_constant_gdp_capita", "controls": ["urban_pop_perc", "pm25_pollution", "mean_edu_year"]},
     "Is pollution associated with life expectancy over time?": {"y": "life_expectancy", "x": "pm25_pollution","controls": ["log_constant_gdp_capita", "urban_pop_perc", "mean_edu_year"]},
     "Is education associated with GDP per capita over time?": {"y": "log_constant_gdp_capita", "x": "mean_edu_year", "controls": ["log_population", "urban_pop_perc"]},
-    "Is urbanization associated with unemployment over time?": {"y": "unemployment_rate", "x": "urban_pop_perc", "controls": ["log_constant_gdp_capita", "log_pop_density"]}
+    "Is urbanization associated with unemployment over time?": {"y": "unemployment_rate", "x": "urban_pop_perc", "controls": ["log_population", "log_pop_density"]}
 }
 
 # title
@@ -182,12 +191,15 @@ model_choice = st.segmented_control(
 **Cross-sectional regression:** compares different countries at one point in time to see how two or more variables are related across countries
 
 **Panel regression:** uses observations of the same countries across multiple years to study how variables are related over time
+
+**Note:** The panel covers 1990–2023 and is unbalanced. 
+some countries have missing observations in some years, so the number of observations may vary across specifications.
 """)
 
 # cross-country model
 if model_choice == "Cross-sectional":
     with st.container(border=True, key="setting_card_cross"):
-        st.subheader("Cross-country regression")
+        st.subheader("Cross-sectional regression")
 
         cols = st.columns(2)
         with cols[0]:
@@ -230,6 +242,7 @@ if model_choice == "Cross-sectional":
             se_choice = st.radio(
                 "Choose standard error method", 
                 ["Classical", "Robust (HC1)"],
+                index=1,
                 help="""
             **Classical:** Assumes constant error variance and independent errors.
         
@@ -264,6 +277,7 @@ if model_choice == "Cross-sectional":
             x_name = interpret_names[x_var]
             y_name = interpret_names[y_var]
             x_unit = units.get(x_var, "unit")
+            y_unit = outcome_units.get(y_var, "")
             controls_text = ("no additional controls" if len(selected_controls) == 0 else f"{len(selected_controls)} additional control(s)")
             x_logged = x_var.startswith("log_")
             y_logged = y_var.startswith("log_")
@@ -273,17 +287,17 @@ if model_choice == "Cross-sectional":
             st.write("**Specification:**", f"cross-sectional OLS for {year} with {controls_text} and {se_choice.lower()} standard errors")
 
             if coef > 0:
-                st.write("**Direction:** positive association")
+                st.write("**Direction of estimate:** positive")
             elif coef < 0:
-                st.write("**Direction:** negative association")
+                st.write("**Direction of estimate:** negative")
             else:
-                st.write("**Direction:** no association")
+                st.write("**Direction of estimate:** no association")
 
             if not x_logged and not y_logged:
                 if coef > 0:
-                    st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {coef:.3f} increase in {y_name}")
+                    st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {coef:.3f} {y_unit} increase in {y_name}")
                 elif coef < 0:
-                    st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {coef:.3f} decrease in {y_name}")
+                    st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {abs(coef):.3f} {y_unit} decrease in {y_name}")
                 else: 
                     st.write("**Magnitude:** no association")
 
@@ -291,15 +305,15 @@ if model_choice == "Cross-sectional":
                 if coef > 0:
                     st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {100 * coef:.3f}% increase in {y_name}")
                 elif coef < 0:
-                    st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {100 * coef:.3f}% decrease in {y_name}")
+                    st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {abs(100 * coef):.3f}% decrease in {y_name}")
                 else: 
                     st.write("**Magnitude:** no association")
 
             elif x_logged and not y_logged:
                 if coef > 0:
-                    st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef/100:.3f} increase in {y_name}")
+                    st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef/100:.3f} {y_unit} increase in {y_name}")
                 elif coef < 0:
-                    st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef/100:.3f} decrease in {y_name}")
+                    st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {abs(coef/100):.3f} {y_unit} decrease in {y_name}")
                 else: 
                     st.write("**Magnitude:** no association")
 
@@ -307,16 +321,16 @@ if model_choice == "Cross-sectional":
                 if coef > 0:
                     st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef:.3f}% increase in {y_name}")
                 elif coef < 0:
-                    st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef:.3f}% decrease in {y_name}")
+                    st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {abs(coef):.3f}% decrease in {y_name}")
                 else: 
                     st.write("**Magnitude:** no association")
 
             if p_value < 0.001:
-                st.write("**Significance:** p < 0.001, the association is highly statistically significant")
+                st.write("**Significance:** p < 0.001, the association isstatistically significant at the 0.1% level")
             elif p_value < 0.01:
-                st.write("**Significance:**", f"p < {p_value:.3f}, the association is statistically significant at the 1% level")
+                st.write("**Significance:**", f"p = {p_value:.3f}, the association is statistically significant at the 1% level")
             elif p_value < 0.05:
-                st.write("**Significance:**", f"p < {p_value:.3f}, the association is statistically significant at the 5% level")
+                st.write("**Significance:**", f"p = {p_value:.3f}, the association is statistically significant at the 5% level")
             else: 
                 st.write("**Significance:** the association is not statistically significant at the conventional levels")
         
@@ -384,6 +398,7 @@ else:
             se_choice = st.radio(
                 "Choose standard error method", 
                 ["Classical", "Robust (HC1)", "Clustered by country"],
+                index=2,
                 help="""
             **Classical:** Assumes constant error variance and independent errors.
             
@@ -422,6 +437,7 @@ else:
                 x_name = interpret_names[x_var]
                 y_name = interpret_names[y_var]
                 x_unit = units.get(x_var, "unit")
+                y_unit = outcome_units.get(y_var, "")
                 controls_text = ("no additional controls" if len(selected_controls) == 0 else f"{len(selected_controls)} additional control(s)")
                 if fe_choice == "Year FE":
                     fe_text = "with year fixed effects"
@@ -439,17 +455,17 @@ else:
                 st.write("**Specification:**", f"panel OLS {fe_text}, {controls_text} and {se_choice.lower()} standard errors")
                 
                 if coef > 0:
-                    st.write("**Direction:** positive association")
+                    st.write("**Direction of estimate:** positive")
                 elif coef < 0:
-                    st.write("**Direction:** negative association")
+                    st.write("**Direction of estimate:** negative")
                 else:
-                    st.write("**Direction:** no association")
+                    st.write("**Direction of estimate:** no association")
                 
                 if not x_logged and not y_logged:
                     if coef > 0:
-                        st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {coef:.3f} increase in {y_name}")
+                        st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {coef:.3f} {y_unit} increase in {y_name}")
                     elif coef < 0:
-                        st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {coef:.3f} decrease in {y_name}")
+                        st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {abs(coef):.3f} {y_unit} decrease in {y_name}")
                     else: 
                         st.write("**Magnitude:** no association")
                 
@@ -457,15 +473,15 @@ else:
                     if coef > 0:
                         st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {100 * coef:.3f}% increase in {y_name}")
                     elif coef < 0:
-                        st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {100 * coef:.3f}% decrease in {y_name}")
+                        st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {abs(100 * coef):.3f}% decrease in {y_name}")
                     else: 
                         st.write("**Magnitude:** no association")
                 
                 elif x_logged and not y_logged:
                     if coef > 0:
-                        st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef/100:.3f} increase in {y_name}")
+                        st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef/100:.3f} {y_unit} increase in {y_name}")
                     elif coef < 0:
-                        st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef/100:.3f} decrease in {y_name}")
+                        st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {abs(coef/100):.3f} {y_unit} decrease in {y_name}")
                     else: 
                         st.write("**Magnitude:** no association")
                 
@@ -473,16 +489,16 @@ else:
                     if coef > 0:
                         st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef:.3f}% increase in {y_name}")
                     elif coef < 0:
-                        st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {coef:.3f}% decrease in {y_name}")
+                        st.write("**Magnitude:**", f"a 1 % increase in {x_name} is associated with a {abs(coef):.3f}% decrease in {y_name}")
                     else: 
                         st.write("**Magnitude:** no association")
                 
                 if p_value < 0.001:
-                    st.write("**Significance:** p < 0.001, the association is highly statistically significant")
+                    st.write("**Significance:** p < 0.001, the association is statistically significant at the 0.1% level")
                 elif p_value < 0.01:
-                    st.write("**Significance:**", f"p < {p_value:.3f}, the association is statistically significant at the 1% level")
+                    st.write("**Significance:**", f"p = {p_value:.3f}, the association is statistically significant at the 1% level")
                 elif p_value < 0.05:
-                    st.write("**Significance:**", f"p < {p_value:.3f}, the association is statistically significant at the 5% level")
+                    st.write("**Significance:**", f"p = {p_value:.3f}, the association is statistically significant at the 5% level")
                 else: 
                     st.write("**Significance:** the association is not statistically significant at the conventional levels")
 
