@@ -29,7 +29,7 @@ hard_game = (df[df["year"] == 2023][hard_vars].dropna().copy())
 
 st.set_page_config(layout="wide")
 
-# style for title (don't like it)
+# style for title
 st.markdown(
     """
    <style>
@@ -396,6 +396,27 @@ def result_card(value, result):
         unsafe_allow_html=True
     )
 
+    # style for little neutral cards
+    st.markdown(
+        """
+        <style>
+        [class*="st-key-neutral_card_"] {
+            background-color: #C7C2C2;
+            color: #222222;
+            padding: 15px;
+            border-radius: 10px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )  
+
 
 # now i will use the game history to create the UI -> use st.columns to create one row for each guess
 # add also column headers
@@ -414,11 +435,11 @@ if st.session_state.history:
                 col.markdown(f"<div style='text-align: center;'><strong>{header}</strong></div>", unsafe_allow_html=True)
 
             # rows -> add container for each clue
-            for row in st.session_state.history:
+            for i, row in enumerate(st.session_state.history):
                 cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
 
-                with cols[0].container(border=True):
-                    st.write(row["Country"])
+                with cols[0].container(border=True, key=f"neutral_card_1_{i}"):
+                    st.markdown(f"**{row["Country"]}**")
                 with cols[1]:
                     result_card(row["Continent"]["value"], row["Continent"]["result"])
                 with cols[2]:
@@ -427,8 +448,8 @@ if st.session_state.history:
                     result_card(f'{row["Population"]["value"]/1_000_000:.1f} M', row["Population"]["result"])
                 with cols[4]:
                     result_card(f'${row["GDP per capita"]["value"]:,.0f}', row["GDP per capita"]["result"])
-                with cols[5].container(border=True):
-                    st.write(row["Direction"])
+                with cols[5].container(border=True, key=f"neutral_card_2_{i}"):
+                    st.markdown(f"**{row["Direction"]}**")
 
                 st.space("xsmall") # space between cards (vertically)
                 
@@ -441,11 +462,11 @@ if st.session_state.history:
                 col.markdown(f"<div style='text-align: center;'><strong>{header}</strong></div>", unsafe_allow_html=True)
         
             # rows -> add container for each clue
-            for row in st.session_state.history:
+            for i, row in enumerate(st.session_state.history):
                 cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
         
-                with cols[0].container(border=True):
-                    st.write(row["Country"])
+                with cols[0].container(border=True, key=f"neutral_card_3_{i}"):
+                    st.markdown(f"**{row["Country"]}**")
                 with cols[1]:
                     result_card(row["Continent"]["value"], row["Continent"]["result"])
                 with cols[2]:
