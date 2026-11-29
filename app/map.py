@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 import streamlit as st
 import plotly.express as px
 from pathlib import Path
@@ -15,10 +16,13 @@ project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "data_clean_final" / "final_clean.csv"
 
 # import data
+
+
 @st.cache_data
 def load_data(path):
     df = pd.read_csv(path, keep_default_na=False, na_values=[""])
     return df
+
 
 df = load_data(data_path)
 
@@ -52,6 +56,32 @@ map_vars = {
     "median_age": "Median age (years)"
 }
 
+# unit for each variable (shown in hover and cards)
+
+units = {
+    "constant_gdp_capita": "US$",
+    "hdi": "",  # 0-1
+    "life_expectancy": "years",
+    "urban_pop_perc": "µg/m³",
+    "forest_ratio": "%",
+    "pop_density": "people per km²",
+    "mean_edu_year": "years",
+    "population": "M people",
+    "unemployement_rate": "%",
+    "median_age": "years",
+}
+
+# rank 1 = lowest value
+lower_is_better = ["pm2.5_pollution", "unemployement_rate"]
+
+#!variables -log scale for the color, when big differenes
+log_vars = ["population", "pop_density"]
+
+# for cards full continent games
+continent_names = {"AF": "Africa", "AS": "Asia", "EU": "Europe",
+                   "NA": "North America", "SA": "South America", "OC": "Oceania"}
+
+
 # title
 with st.container(border=False):
     st.title("Map: explore the world")
@@ -60,12 +90,13 @@ with st.container(border=False):
 
 # settings (select variable and year)
 with st.container(border=True, key="setting_card"):
-    
+
     cols = st.columns(2)
-    with cols[0]: 
+    with cols[0]:
         # choose variable (display the values in the selectbox)
-        select_label = st.selectbox("choose and indicator", options=list(map_vars.values())) 
-        
+        select_label = st.selectbox(
+            "choose and indicator", options=list(map_vars.values()))
+
         selected_var = next(
             key for key, value in map_vars.items()
             if value == select_label
@@ -73,34 +104,94 @@ with st.container(border=True, key="setting_card"):
 
     with cols[1]:
         # choose year
-        year = st.slider("choose a year", min_value=int(df["year"].min()), max_value=int(df["year"].max()), value=2023, help="Many indicators only cover 1990-2023")
-        
+        year = st.slider("choose a year", min_value=int(df["year"].min()), max_value=int(
+            df["year"].max()), value=2023, help="Many indicators only cover 1990-2023")
+
     # data for each selected year
     year_data = df[df["year"] == year].copy()
 
     # population in millions
     year_data["population_m"] = year_data["population"] / 1_000_000
 
+    #! global rank
+    # year_data["world_rank"] = year_data[selected_var].rank(ascending=False, method="min")
+
+    # direction of ranking - ture so lowes value = 1
+    rank_ascending = selected_var in lower_is_better
+
     # global rank
-    year_data["world_rank"] = year_data[selected_var].rank(ascending=False, method="min")
+    year_data["world_rank"] = year_data[selected_var].rank(
+        ascending=rank_ascending, method="min")
+
+    # direction of ranking - ture so lowes value = 1
+    rank_ascending = selected_var in lower_is_better
+
+    #! continent rank
+    # year_data["continent_rank"] = (year_data.groupby("continent")[selected_var].rank(ascending=False, method="min"))
 
     # continent rank
-    year_data["continent_rank"] = (year_data.groupby("continent")[selected_var].rank(ascending=False, method="min"))
+    year_data["continent_rank"] = (year_data.groupby(
+        "continent")[selected_var].rank(ascending=rank_ascending, method="min"))
 
     # number of countries in the ranking
     world_tot = year_data[selected_var].notna().sum()
-    year_data["continent_tot"] = (year_data.groupby("continent")[selected_var].transform(lambda x: x.notna().sum()))
+    year_data["continent_tot"] = (year_data.groupby(
+        "continent")[selected_var].transform(lambda x: x.notna().sum()))
+
+# countries w/o data stay grey
+map_data = year_data.dropna(subset=[selected_var]).copy()
+# message for no data
+if map_data.empty:
+    st.info(
+        f"no data for {select_label} in {year}. try another year (many indicators cover 1990-2023).")
+    st.stop()
+
+# population and density = log scale, tje rest normal scale
+if selected_var in log_vars:
+    map_data["color_value"] = map_data[selected_var]
+else:
+    map_data["color_value"] = map_data[selected_var]
+
+# value shown to users pop in mio etc.
+if selected_var == "population":
+    display_var = "population_m"
+else:
+    display_var = selected_var
 
 # first version of the map (use px.choropleth -> match directly with the iso3 code)
 # now I just chose random colors for the gradient -> can change later)
 fig = px.choropleth(
-    year_data, 
-    locations="iso3", 
-    locationmode="ISO-3", 
-    hover_name="country", 
-    color=selected_var, 
-    color_continuous_scale=["#e2f2af","#c0d186","#97b17b","#76a273","#5c825f", "#597A57", "#405C3E"],
+    map_data,  # ! used to be year_data
+    locations="iso3",
+    locationmode="ISO-3",
+    hover_name="country",
+    color="color_value",  # ! used to be selected_var
+    custom_data=[display_var, "world_rank"],  # !added
+    color_continuous_scale=["#e2f2af", "#c0d186", "#97b17b",
+                            "#76a273", "#5c825f", "#597A57", "#405C3E"],
+)
+
+#!better hover, value with unit and world rank
+fig.update_traces(
+    hovertemplate=(
+        "<b>%{hovertext}</b><br>"
+        + select_label +
+        ": %{customdata[0]:,.2f} " + units[selected_var] + "<br>"
+        + "world rank: %{customdata[1]} of " + str(world_tot)
+        + "<extra></extra>"
     )
+)
+
+# color bar: real nr inestad of log values
+if selected_var in log_vars:
+    low = int(np.floor(map_data["color_value"].min()))
+    high = int(np.ceil(map_data["color_value"].max()))
+    tick_values = list(range(low, high + 1))
+    tick_labels = [f"{10 ** t:,.0f}" for t in tick_values]
+    fig.update_coloraxes(colorbar=dict(
+        title=units[selected_var], tickvals=tick_values, ticktext=tick_labels))
+else:
+    fig.update_coloraxes(colorbar=dict(title=units[selected_var]))
 
 # update the layout (random colors also here)
 fig.update_geos(
@@ -116,19 +207,63 @@ fig.update_geos(
     projection_type="natural earth"
 )
 
-# transparent background (not white) and remove margins 
+# transparent background (not white) and remove margins
 fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
 fig.update_layout(margin=dict(l=0, r=0, t=0, b=0))
 
 # display map and get selected country (hide toolbar)
 with st.container(border=False):
-    event = st.plotly_chart(fig, width="stretch", on_select="rerun", selection_mode="points", key="world_map", config={"displayModeBar": False})
+    event = st.plotly_chart(fig, width="stretch", on_select="rerun",
+                            selection_mode="points", key="world_map", config={"displayModeBar": False})
 
-# st.write(event.selection)
+# country card with value and rankings
+points = event.selection["points"]
+
+if not points:
+    st.info("click on a country to see its value and ranking")
+else:
+    selected_iso = points[0]["location"]
+    country = year_data[year_data["iso3"] == selected_iso].iloc[0]
+
+    with st.container(border=True):
+        st.subheader(f"{country['country']} ({year})")
+
+        if pd.isna(country[selected_var]):
+            st.write(f"no data for {select_label} in {year}")
+        else:
+            # compare with the world median
+            world_median = map_data[display_var].median()
+            difference = country[display_var] - world_median
+
+            # green delta for "good" changes, red for "bad" ones
+            if selected_var in lower_is_better:
+                delta_color = "inverse"
+            else:
+                delta_color = "normal"
+
+            card_cols = st.columns(3)
+            with card_cols[0]:
+                st.metric(
+                    select_label,
+                    f"{country[display_var]:,.2f} {units[selected_var]}",
+                    delta=f"{difference:,.2f} vs. world median",
+                    delta_color=delta_color,
+                )
+            with card_cols[1]:
+                st.metric("world rank",
+                          f"{int(country['world_rank'])} of {world_tot}")
+            with card_cols[2]:
+                continent = continent_names[country["continent"]]
+                st.metric(
+                    f"rank in {continent}", f"{int(country['continent_rank'])} of {int(country['continent_tot'])}")
+
+            if selected_var in lower_is_better:
+                st.caption(
+                    "for this indicator a lower value is better, so rank 1 = lowest value")
 
 # what can we improve:
 # - message for no data
 # - Better hover information (like value with unit of measure) -> still figuring out how
 # - add country comparisons/rankings in the cards
 # - invert ranking for "bad" value like pollution
-# - log the color for population and density 
+# - log the color for population and density
