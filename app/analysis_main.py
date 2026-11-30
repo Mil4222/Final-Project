@@ -172,7 +172,8 @@ with st.container(border=True):
 
     # clickable
     event = st.plotly_chart(fig, on_select="rerun", selection_mode="points")
-    st.caption("Dot size = population · dashed red line = trend")
+    st.caption("Dot size = population " \
+    " Dashed red line = trend")
 
 # -----------------------------
 # container 3: correlation, outliers, info card
