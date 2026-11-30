@@ -6,6 +6,7 @@ from pathlib import Path
 # Import data 
 project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "data_clean_final" / "final_clean.csv"
+flag_path = project_root / "data" / "webscrape" / "flags.csv" # add flags --> I want to add them to the country card
 
 @st.cache_data
 def load_data(path):
@@ -13,6 +14,7 @@ def load_data(path):
     return df
 
 df = load_data(data_path)
+flags = pd.read_csv(flag_path)
 
 # create hemisphere variable (north True, south false)
 df["hemi"] = df["capital_latitude"] >= 0
@@ -21,11 +23,20 @@ df["hemi"] = df["hemi"].replace({True: "Northern", False: "Southern"})
 df["continent"] =df["continent"].str.replace({"NA": "North America", "SA": "South America", "OC": "Oceania", "EU": "Europe", "AS": "Asia", "AF": "Africa"})
 
 # I have to change because we are doing 2 modes: normal mode, hard mode
-normal_vars = ["country", "continent", "population", "constant_gdp_capita", "area_sq_km", "capital_latitude", "capital_longitude"]
+normal_vars = ["iso3", "country", "continent", "population", "constant_gdp_capita", "area_sq_km", "capital_latitude", "capital_longitude"]
 normal_game = (df[df["year"] == 2023][normal_vars].dropna().copy())
 
-hard_vars = ["country", "continent", "hdi", "pm2.5_pollution", "pop_density", "urban_pop_perc"]
+hard_vars = ["iso3", "country", "continent", "hdi", "pm2.5_pollution", "pop_density", "urban_pop_perc"]
 hard_game = (df[df["year"] == 2023][hard_vars].dropna().copy())
+
+# add flags to the game dataset
+normal_game = normal_game.merge(flags[["iso3", "flag_url"]], on="iso3", how="left")
+hard_game = hard_game.merge(flags[["iso3", "flag_url"]], on="iso3", how="left")
+
+# print(normal_game["flag_url"].isna().sum())
+# print(hard_game["flag_url"].isna().sum())
+# print(len(hard_game))
+# print(len(normal_game))
 
 st.set_page_config(layout="wide")
 
@@ -86,7 +97,17 @@ mode_col, reset_col = st.columns([5, 1])
 
 # choose game mode
 with mode_col:
-    mode = st.segmented_control("Game mode", options=["Normal", "Hard"], default="Normal")
+    mode = st.segmented_control(
+        "Game mode", 
+        options=["Normal", "Hard"], 
+        default="Normal", 
+        help= """
+            The reference year is 2023.
+
+            172 countries in normal mode. 
+
+            176 countries in hard mode.
+        """)
 
 # reset button (pick another random country)
 with reset_col:
@@ -250,6 +271,7 @@ if not st.session_state.guessed_correctly:
                     st.session_state.history.append({
                         "Attempt": st.session_state.attempts,
                         "Country": guess["country"],
+                        "Flag": guess["flag_url"],
                         "Continent": {
                             "value": guess["continent"],
                             "result": continent_result
@@ -334,6 +356,7 @@ if not st.session_state.guessed_correctly:
                     st.session_state.history.append({
                         "Attempt": st.session_state.attempts,
                         "Country": guess["country"],
+                        "Flag": guess["flag_url"],
                         "Continent": {
                             "value": guess["continent"],
                             "result": continent_result
@@ -401,7 +424,7 @@ def result_card(value, result):
         """
         <style>
         [class*="st-key-neutral_card_"] {
-            background-color: #C7C2C2;
+            background-color: #DBDCDC;
             color: #222222;
             padding: 15px;
             border-radius: 10px;
@@ -438,8 +461,16 @@ if st.session_state.history:
             for i, row in enumerate(st.session_state.history):
                 cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
 
-                with cols[0].container(border=True, key=f"neutral_card_1_{i}"):
-                    st.markdown(f"**{row["Country"]}**")
+                with cols[0].container(border=False, key=f"neutral_card_1_{i}"):
+                    st.markdown(
+                        f"""
+                        <div style="text-align: center;">
+                            <img src="{row['Flag']}" width="45">
+                            <div style="margin-top: 10px;"><strong>{row['Country']}</strong></div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                )
                 with cols[1]:
                     result_card(row["Continent"]["value"], row["Continent"]["result"])
                 with cols[2]:
@@ -448,7 +479,7 @@ if st.session_state.history:
                     result_card(f'{row["Population"]["value"]/1_000_000:.1f} M', row["Population"]["result"])
                 with cols[4]:
                     result_card(f'${row["GDP per capita"]["value"]:,.0f}', row["GDP per capita"]["result"])
-                with cols[5].container(border=True, key=f"neutral_card_2_{i}"):
+                with cols[5].container(border=False, key=f"neutral_card_2_{i}"):
                     st.markdown(f"**{row["Direction"]}**")
 
                 st.space("xsmall") # space between cards (vertically)
@@ -465,8 +496,16 @@ if st.session_state.history:
             for i, row in enumerate(st.session_state.history):
                 cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
         
-                with cols[0].container(border=True, key=f"neutral_card_3_{i}"):
-                    st.markdown(f"**{row["Country"]}**")
+                with cols[0].container(border=False, key=f"neutral_card_3_{i}"):
+                    st.markdown(
+                        f"""
+                        <div style="text-align: center;">
+                            <img src="{row['Flag']}" width="45">
+                            <div style="margin-top: 10px;"><strong>{row['Country']}</strong></div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                )
                 with cols[1]:
                     result_card(row["Continent"]["value"], row["Continent"]["result"])
                 with cols[2]:
