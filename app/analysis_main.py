@@ -94,14 +94,13 @@ with st.container(border=True):
 # dropdown 1 - GEO
 with col1:
      x = st.selectbox( "Geography (x-axis)",options=list(GEO_VARS.keys()),
-                      format_func=GEO_VARS.get,)
-     format_func=GEO_VARS.get, key="x_var")
+                      format_func=GEO_VARS.get,key="x_var")
 
 # dropdown 2 - SOCIOECON
 with col2:
         y = st.selectbox("Socioeconomic (y-axis)", options=list(SOCIO_VARS.keys()),
-            format_func=SOCIO_VARS.get)
             format_func=SOCIO_VARS.get, key="y_var")
+        
 
 # dropdown 3 - YEARS
 years = sorted(df["year"].unique())
@@ -153,7 +152,7 @@ with st.container(border=True):
         # y= ax+b
         slope, intercept = np.polyfit(x_vals, y_vals, 1)
     
-         how far each country is above (+) or below (-) the line
+        #  how far each country is above (+) or below (-) the line
         data["residual"] = y_vals - (slope * x_vals + intercept)
 
         # two endpoints are sufficent
