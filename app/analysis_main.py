@@ -47,12 +47,9 @@ CONTINENTS = {
 
 # NEW: premade questions (button text, x variable, y variable)
 QUESTIONS = [
-    ("Are countries farther from the equator richer?", "distance_equator", "constant_gdp_capita"),
-    ("Are populations older far from the equator?", "distance_equator", "median_age"),
-    ("Do crowded countries live longer?", "pop_density", "life_expectancy"),
-    ("Do forests go with cleaner air?", "forest_ratio", "pm2.5_pollution"),
-    ("Are bigger countries more urban?", "area_sq_km", "urban_pop_perc"),
-    ("Does latitude go with schooling?", "distance_equator", "mean_edu_year"),
+    ("Does latitude predict wealth?", "distance_equator", "constant_gdp_capita"),
+    ("Does latitude predict age?", "distance_equator", "median_age"),
+    ("Do forests mean cleaner air?", "forest_ratio", "pm2.5_pollution"),
 ]
 
 # NEW: when a question is clicked, put its variables into the dropdowns
@@ -77,9 +74,9 @@ df = load_data(DATA_PATH)  # load data (from cache after the first time)
 
 # page tittle
 
-st.title("Does the map predict the numbers?")
-st.caption("Pick a geographic variable and a socioeconomic one. "
-           "Every dot is a country.")
+st.title("Does where you live predict how you live?")
+st.caption("Start with a question or choose your own variables. "
+           "Each dot is a country, sized by population.")
 
 q_cols = st.columns(3)
 for i, (text, qx, qy) in enumerate(QUESTIONS):
