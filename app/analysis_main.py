@@ -45,6 +45,21 @@ CONTINENTS = {
     "OC": "Oceania",
 }
 
+# NEW: premade questions (button text, x variable, y variable)
+QUESTIONS = [
+    ("Are countries farther from the equator richer?", "distance_equator", "constant_gdp_capita"),
+    ("Are populations older far from the equator?", "distance_equator", "median_age"),
+    ("Do crowded countries live longer?", "pop_density", "life_expectancy"),
+    ("Do forests go with cleaner air?", "forest_ratio", "pm2.5_pollution"),
+    ("Are bigger countries more urban?", "area_sq_km", "urban_pop_perc"),
+    ("Does latitude go with schooling?", "distance_equator", "mean_edu_year"),
+]
+
+# NEW: when a question is clicked, put its variables into the dropdowns
+def ask(x_var, y_var):
+    st.session_state["x_var"] = x_var
+    st.session_state["y_var"] = y_var
+
 # cacheing so the page doesn't have to constanly load
 
 @st.cache_data
@@ -66,6 +81,11 @@ st.title("Does the map predict the numbers?")
 st.caption("Pick a geographic variable and a socioeconomic one. "
            "Every dot is a country.")
 
+q_cols = st.columns(3)
+for i, (text, qx, qy) in enumerate(QUESTIONS):
+    with q_cols[i % 3]:
+        st.button(text, key=f"q{i}", on_click=ask, args=(qx, qy),
+                  use_container_width=True)
 # container 1
 
 with st.container(border=True):
@@ -75,11 +95,13 @@ with st.container(border=True):
 with col1:
      x = st.selectbox( "Geography (x-axis)",options=list(GEO_VARS.keys()),
                       format_func=GEO_VARS.get,)
+     format_func=GEO_VARS.get, key="x_var")
 
 # dropdown 2 - SOCIOECON
 with col2:
         y = st.selectbox("Socioeconomic (y-axis)", options=list(SOCIO_VARS.keys()),
             format_func=SOCIO_VARS.get)
+            format_func=SOCIO_VARS.get, key="y_var")
 
 # dropdown 3 - YEARS
 years = sorted(df["year"].unique())
@@ -119,6 +141,7 @@ with st.container(border=True):
         size="population",       # bigger dot = more people
         size_max=40,             # size of the biggest dot
         hover_name="country",    # country name when hovering a dot
+        custom_data=["country"], # lets us know which country was clicked
         log_x=log_x,             # log scale on x if needed
         log_y=log_y,             # log scale on y if needed
         labels={x: GEO_VARS[x], y: SOCIO_VARS[y],
@@ -129,6 +152,9 @@ with st.container(border=True):
     if len(data) >= 50:
         # y= ax+b
         slope, intercept = np.polyfit(x_vals, y_vals, 1)
+    
+         how far each country is above (+) or below (-) the line
+        data["residual"] = y_vals - (slope * x_vals + intercept)
 
         # two endpoints are sufficent
         x_line = np.array([x_vals.min(), x_vals.max()])
@@ -148,7 +174,8 @@ with st.container(border=True):
             name="Trend",
         )
 
-    st.plotly_chart(fig)
+    # clickable
+    event = st.plotly_chart(fig, on_select="rerun", selection_mode="points")
     st.caption("Dot size = population · dashed red line = trend")
 
 # -----------------------------
@@ -173,5 +200,37 @@ with col_corr:
                 st.caption("Log scale used for skewed variables; "
                            "correlation is calculated on the logged values.")
 
+# which country was clicked? (Switzerland until someone clicks)
+country = "Switzerland"
+for p in event.selection.points:
+    if p.get("customdata"):  
+        country = p["customdata"][0]
 
+# NEW card 2: outliers = the 3 countries furthest from the trend line
+with col_out:
+    with st.container(border=True, height=300):
+        st.caption("BIGGEST OUTLIERS")
+        if len(data) >= 50:
+            outliers = data.loc[data["residual"].abs().nlargest(3).index]
+            for _, row in outliers.iterrows():
+                side = "above" if row["residual"] > 0 else "below"
+                st.write(f"**{row['country']}**: {SOCIO_VARS[y]} = "
+                         f"{row[y]:,.1f}, far {side} the trend")
+
+# NEW card 3: the clicked country
+with col_card:
+    with st.container(border=True, height=300):
+        st.caption(country.upper())
+        row = data[data["country"] == country]
+        if row.empty:
+            st.info("No data for this country. Click another dot.")
+        else:
+            row = row.iloc[0]
+            st.write(f"{GEO_VARS[x]}: **{row[x]:,.1f}**")
+            st.write(f"{SOCIO_VARS[y]}: **{row[y]:,.1f}**")
+            if len(data) >= 50:
+                side = "above" if row["residual"] > 0 else "below"
+                st.write(f"{country} is **{side}** the trend: "
+                         f"{'higher' if side == 'above' else 'lower'} than countries "
+                         "with a similar value on the x-axis.")
  
