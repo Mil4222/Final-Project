@@ -162,11 +162,11 @@ outcome_units = {
 # still some doubts about controls!! 
 # would be nice to add a continent control for geographic questions (only for cross -> it's time invariant)
 cross_questions = {
-    "Is distance from the equator associated with HDI?": {"y": "hdi", "x": "distance_equator", "controls": ["log_population", "log_area_sq_km", "continent"]},
-    "Is forest coverage associated with air pollution?": {"y": "pm25_pollution", "x": "forest_ratio", "controls": ["urban_pop_perc", "log_population", "continent", "log_constant_gdp_capita"]},
-    "Is air pollution associated with life expectancy?": {"y": "life_expectancy", "x": "pm25_pollution", "controls": ["log_constant_gdp_capita", "urban_pop_perc", "mean_edu_year", "continent"]},
-    "Is population density related to GDP per capita?": {"y": "log_constant_gdp_capita", "x": "log_pop_density", "controls": ["urban_pop_perc", "continent", "distance_equator"]},
-    "Is distance from the equator associated with median age?": {"y": "median_age", "x": "distance_equator", "controls": ["log_area_sq_km", "log_population", "continent"]}
+    "Is distance from the equator associated with HDI across countries?": {"y": "hdi", "x": "distance_equator", "controls": ["log_population", "log_area_sq_km", "continent"]},
+    "Is forest coverage associated with air pollution across countries?": {"y": "pm25_pollution", "x": "forest_ratio", "controls": ["urban_pop_perc", "log_population", "continent", "log_constant_gdp_capita"]},
+    "Is air pollution associated with life expectancy across countries?": {"y": "life_expectancy", "x": "pm25_pollution", "controls": ["log_constant_gdp_capita", "urban_pop_perc", "mean_edu_year", "continent"]},
+    "Is population density related to GDP per capita across countries?": {"y": "log_constant_gdp_capita", "x": "log_pop_density", "controls": ["urban_pop_perc", "continent", "distance_equator"]},
+    "Is distance from the equator associated with median age across countries?": {"y": "median_age", "x": "distance_equator", "controls": ["log_area_sq_km", "log_population", "continent"]}
 }
 
 panel_questions = {
@@ -222,7 +222,17 @@ if model_choice == "Cross-sectional":
             x_var = question_info["x"]
             y_var = question_info["y"]
             available_controls = question_info["controls"]
-            selected_controls = st.multiselect("Add controls", options=available_controls, format_func=lambda x: cross_vars[x], default=[])
+            selected_controls = st.multiselect(
+                "Add controls", 
+                options=available_controls, 
+                format_func=lambda x: cross_vars[x], 
+                default=[],
+                help="""
+                    Controls account for other observed characteristics that may be related to both variables.
+                    They help to see if the association remains after these differences are taken into account.
+                    Adding controls may change the coefficient, the sample size and the statistical significance.
+                    Results remain associative, not causal.
+                """)
 
             # keep only needed variables and drop missing observations (some countries have no observations in some years)
             needed_vars = [y_var, x_var] + selected_controls + ["country", "year"]
