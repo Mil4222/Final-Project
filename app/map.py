@@ -15,6 +15,15 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "data_clean_final" / "final_clean.csv"
 
+#! flags (scraped once from wikipedia, see scrape_flags.ipynb)
+flags_path = project_root / "data" / "webscrape" / "flags.csv"
+
+if flags_path.exists():
+    flags = pd.read_csv(flags_path, keep_default_na=False)
+    flag_by_iso = dict(zip(flags["iso3"], flags["flag_url"]))
+else:
+    flag_by_iso = {}  # no flags file -> cards are shown without flags
+
 # import data
 
 
@@ -62,20 +71,52 @@ units = {
     "constant_gdp_capita": "US$",
     "hdi": "",  # 0-1
     "life_expectancy": "years",
-    "urban_pop_perc": "µg/m³",
+    "urban_pop_perc": "%",
     "forest_ratio": "%",
+    "pm2.5_pollution": "µg/m³",
     "pop_density": "people per km²",
     "mean_edu_year": "years",
     "population": "M people",
-    "unemployement_rate": "%",
+    "unemployment_rate": "%",
     "median_age": "years",
 }
 
 # rank 1 = lowest value
-lower_is_better = ["pm2.5_pollution", "unemployement_rate"]
+lower_is_better = ["pm2.5_pollution", "unemployment_rate"]
 
 #!variables -log scale for the color, when big differenes
 log_vars = ["population", "pop_density"]
+
+# indicators that describe a country's development profile for twin search
+twin_vars = ["life_expectancy", "constant_gdp_capita",
+             "hdi", "urban_pop_perc", "median_age", "mean_edu_year"]
+
+
+def find_twins(pool, target, n):
+    # only countries that have all indicators
+    # country only comparable if no missing values
+    pool = pool.dropna(subset=twin_vars).copy()
+
+    # gdp in log, otherwise rich countries dominate the distance
+    pool_values = pool[twin_vars].copy()
+    pool_values["constant_gdp_capita"] = np.log10(
+        pool_values["constant_gdp_capita"])
+    target_values = target[twin_vars].astype(float).copy()
+    target_values["constant_gdp_capita"] = np.log10(
+        target_values["constant_gdp_capita"])
+
+    # standardize: every indicator on the same scale (mean 0, std 1)
+    mean = pool_values.mean()
+    std = pool_values.std()
+    pool_z = (pool_values - mean) / std
+    target_z = (target_values - mean) / std
+
+    # distance = how different two countries are over all indicators together
+    pool["distance"] = np.sqrt(((pool_z - target_z) ** 2).sum(axis=1))
+
+    # the n most similar ones
+    return pool.nsmallest(n, "distance")
+
 
 # for cards full continent games
 continent_names = {"AF": "Africa", "AS": "Asia", "EU": "Europe",
@@ -123,9 +164,6 @@ with st.container(border=True, key="setting_card"):
     year_data["world_rank"] = year_data[selected_var].rank(
         ascending=rank_ascending, method="min")
 
-    # direction of ranking - ture so lowes value = 1
-    rank_ascending = selected_var in lower_is_better
-
     #! continent rank
     # year_data["continent_rank"] = (year_data.groupby("continent")[selected_var].rank(ascending=False, method="min"))
 
@@ -148,7 +186,7 @@ if map_data.empty:
 
 # population and density = log scale, tje rest normal scale
 if selected_var in log_vars:
-    map_data["color_value"] = map_data[selected_var]
+    map_data["color_value"] = np.log10(map_data[selected_var])
 else:
     map_data["color_value"] = map_data[selected_var]
 
@@ -226,7 +264,15 @@ else:
     country = year_data[year_data["iso3"] == selected_iso].iloc[0]
 
     with st.container(border=True):
-        st.subheader(f"{country['country']} ({year})")
+        # st.subheader(f"{country['country']} ({year})") # previously
+
+        # flag next to the country name
+        flag_col, name_col = st.columns([1, 8])
+        with flag_col:
+            if selected_iso in flag_by_iso:
+                st.image(flag_by_iso[selected_iso], width=60)
+        with name_col:
+            st.subheader(f"{country['country']} ({year})")
 
         if pd.isna(country[selected_var]):
             st.write(f"no data for {select_label} in {year}")
@@ -260,6 +306,33 @@ else:
             if selected_var in lower_is_better:
                 st.caption(
                     "for this indicator a lower value is better, so rank 1 = lowest value")
+
+            if country[twin_vars].isna().any():
+                st.caption(
+                    "not enough data in this year to find similar countries")
+            else:
+                # most similar countries in the same year
+                same_year = year_data[year_data["iso3"] != selected_iso]
+                twins_today = find_twins(
+                    same_year, country, 3)  # 3 most similars
+                twin_names = ", ".join(twins_today["country"])
+                st.markdown(
+                    f"**most similar countries in {year}:** {twin_names}")
+
+                # twin in time, what country looked like selected country at least 10 yrs ago
+                past = df[(df["iso3"] != selected_iso) & (
+                    df["year"] <= year - 10)]  # neighbour countries out,
+                time_twin = find_twins(past, country, 1)  # most similar
+                if not time_twin.empty:
+                    twin = time_twin.iloc[0]
+                    st.markdown(
+                        f"**time twin:** {country['country']} today looks most like "
+                        f"**{twin['country']} in {int(twin['year'])}**")
+                st.caption(
+                    "similarity based on life expectancy, GDP per capita, HDI, urban population, "
+                    "median age and years of schooling"
+                )
+
 
 # what can we improve:
 # - message for no data
