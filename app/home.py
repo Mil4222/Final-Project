@@ -12,7 +12,7 @@ import base64
 # set path
 project_root = Path(__file__).resolve().parents[1]
 logo_path = project_root / "images" / "logo_image.png"
-map_path = project_root / "images" / "map_image.png"
+map_path = project_root / "images" / "map_image.jpg"
 
 # get links to all pages
 from pages import (game, main_plot, line_plot, models, world_map)

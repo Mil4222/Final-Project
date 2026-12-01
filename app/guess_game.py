@@ -7,7 +7,7 @@ import base64
 project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "data_clean_final" / "final_clean.csv"
 flag_path = project_root / "data" / "webscrape" / "flags.csv" # add flags --> I want to add them to the country card
-map_path = project_root / "images" / "map_image.png"
+map_path = project_root / "images" / "map_image.jpg"
 
 @st.cache_data
 def load_data(path):
