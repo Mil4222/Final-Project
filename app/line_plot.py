@@ -15,12 +15,27 @@ import streamlit as st
 # !test line: shows whether this file is executed at all
 # st.write("line_plot.py is running")
 
+st.markdown(
+    """
+    <style>
+    [class*="st-key-box_style_"] {
+        background-color: #FFFDF7;
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
 # -----------------
 # settings for page
 # -----------------
 
 DATA_PATH = Path(__file__).parent.parent / "data" / \
     "data_clean_final" / "final_clean.csv"
+
 # not absolute path for compatibiliy reason
 # path built from where code file is not dependent on terminal or computer
 
@@ -130,7 +145,7 @@ with st.container(border=False):  # NO framed box for title
 years = sorted(df["year"].unique())
 countries = sorted(df["country"].unique())  # all country names, A to Z
 
-with st.container(border=False):  # NON framed box that holds all controls
+with st.container(border=True, key="box_style_1"):  # NON framed box that holds all controls
     st.subheader("Settings")  # heading inside the box
 
     # two columns; the right one is twice as wide
@@ -246,7 +261,7 @@ has_data = plot_data[variable].notna().any()
 # container for the chart
 # -------------------------------
 
-with st.container(border=False):  # framed box for the chart
+with st.container(border=True, key="box_style_2"):  # framed box for the chart
     # ! chart title: variable and time span, do we want to keep it like this
     st.subheader(f"{VARIABLES[variable]}, {start}–{end}")
 

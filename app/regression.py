@@ -4,6 +4,7 @@ import statsmodels.formula.api as smf
 from pathlib import Path
 import numpy as np
 
+
 # run page: streamlit run "app/regression.py"
 
 # idea: since some variables have no within country change over the years (area, distance form equator,..)

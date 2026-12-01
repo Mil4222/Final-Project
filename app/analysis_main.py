@@ -5,8 +5,23 @@ import plotly.express as px
 
 from pathlib import Path
 
+
 DATA_PATH= DATA_PATH = Path(__file__).parent.parent / "data" / \
     "data_clean_final" / "final_clean.csv"
+
+st.markdown(
+    """
+    <style>
+    [class*="st-key-box_style_"] {
+        background-color: #FFFDF7;
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 # defining GEO and SE variables
 
@@ -85,7 +100,7 @@ for i, (text, qx, qy) in enumerate(QUESTIONS):
                   use_container_width=True)
 # container 1
 
-with st.container(border=True):
+with st.container(border=True, key="box_style_1"):
     col1, col2, col3 = st.columns(3)
 
 # dropdown 1 - GEO
@@ -128,7 +143,7 @@ y_vals = np.log10(data[y]) if log_y else data[y]
 
 # container 2: scatter plot
 
-with st.container(border=True):
+with st.container(border=True, key="box_style_2"):
     fig = px.scatter(
         data,
         x=x,
@@ -182,7 +197,7 @@ col_corr, col_out, col_card = st.columns(3)
 
 # card 1: correlation
 with col_corr:
-    with st.container(border=True, height=300):
+    with st.container(border=True, height=300, key="box_style_3"):
         st.caption("WHAT THIS SHOWS")
         if len(data) < 50:  # correlation makes no sense with too few countries
             st.warning("Fewer than 50 countries have data for this year. "
@@ -204,7 +219,7 @@ for p in event.selection.points:
 
 # NEW card 2: outliers = the 3 countries furthest from the trend line
 with col_out:
-    with st.container(border=True, height=300):
+    with st.container(border=True, height=300, key="box_style_4"):
         st.caption("BIGGEST OUTLIERS")
         if len(data) >= 50:
             outliers = data.loc[data["residual"].abs().nlargest(3).index]
@@ -215,7 +230,7 @@ with col_out:
 
 # NEW card 3: the clicked country
 with col_card:
-    with st.container(border=True, height=300):
+    with st.container(border=True, height=300, key="box_style_5"):
         st.caption(country.upper())
         row = data[data["country"] == country]
         if row.empty:
