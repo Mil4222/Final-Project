@@ -1,12 +1,13 @@
 import pandas as pd
 import streamlit as st
 from pathlib import Path
-
+import base64
 # run game: streamlit run "app/guess_game.py"
 # Import data 
 project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "data_clean_final" / "final_clean.csv"
 flag_path = project_root / "data" / "webscrape" / "flags.csv" # add flags --> I want to add them to the country card
+map_path = project_root / "images" / "map_image.png"
 
 @st.cache_data
 def load_data(path):
@@ -15,6 +16,34 @@ def load_data(path):
 
 df = load_data(data_path)
 flags = pd.read_csv(flag_path)
+
+# map background -> convert it to base 64
+def get_base64_image(path):
+    image_bytes = path.read_bytes()
+    return base64.b64encode(image_bytes).decode()
+
+map_base64 = get_base64_image(map_path)
+
+# add background with css (add blur so it's not super distracting) and logo box
+st.markdown(
+    f"""
+    <style>
+    .stApp {{
+        background-image:
+            linear-gradient(
+                rgba(255, 255, 255, 0.20),
+                rgba(255, 255, 255, 0.20)
+            ),
+            url("data:image/png;base64,{map_base64}");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 # create hemisphere variable (north True, south false)
 df["hemi"] = df["capital_latitude"] >= 0
