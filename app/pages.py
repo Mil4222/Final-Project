@@ -14,5 +14,5 @@ line_plot = st.Page("line_plot.py", title="Line plot",
                     icon=":material/show_chart:")  # analysis subpage 2
 world_map = st.Page("map.py", title="Interactive map",
                     icon=":material/public:")  # map page
-models = st.Page("regression.py", title="Regression models",
+models = st.Page("regression.py", title="Regressions",
                  icon=":material/sync_alt:")  # analysis subpage 3
