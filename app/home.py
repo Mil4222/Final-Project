@@ -123,7 +123,9 @@ with st.container(border=True, key="setting_card_title"):
 
     # infos (hidden)
     with st.expander("about worldwise"):
-        st.write("placeholder -> explain what is the app")
+        st.write("Welcome to WorldWise! " \
+        "It's an interactive learning app where you can learn about geography," \
+        " development and economics, and how they're connected.")
     with st.expander("about the team"):
         st.write("placeholder -> not super necessary but fun :)")
     with st.expander("data and sources"):

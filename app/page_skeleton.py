@@ -17,6 +17,23 @@ st.set_page_config(
 
 from pages import (home, game, main_plot, line_plot, models, world_map)
 
+st.markdown(
+    """
+    <style>
+    [data-testid="stSidebar"] {
+        background-color: rgba(240, 235, 200, 0.20);  /* last number = opacity */
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-right: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    [data-testid="stSidebar"] > div:first-child {
+        background-color: transparent;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 # sidebar menu
 navigation = st.navigation(
     {  # dictionary: heading in the menu -> list of pages under that heading
@@ -28,3 +45,4 @@ navigation = st.navigation(
 )
 
 navigation.run()  # show the page the user clicked (or the default page)
+
