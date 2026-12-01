@@ -126,7 +126,7 @@ continent_names = {"AF": "Africa", "AS": "Asia", "EU": "Europe",
 
 # title
 with st.container(border=False):
-    st.title("Map: explore the world")
+    st.title("Explore the world")
     st.write("click on a country to see the data for that country")
 
 

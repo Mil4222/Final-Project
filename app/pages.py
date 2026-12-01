@@ -6,11 +6,11 @@ import streamlit as st
 
 home = st.Page("home.py", title="Home", icon=":material/home:",
                default=True)  # start page, opens first
-game = st.Page("guess_game.py", title="Guess the Country",
+game = st.Page("guess_game.py", title="Game",
                icon=":material/quiz:")  # the guessing game
-main_plot = st.Page("analysis_main.py", title="Main plot",
+main_plot = st.Page("analysis_main.py", title="Scatter plot",
                     icon=":material/scatter_plot:")  # analysis subpage 1
-line_plot = st.Page("line_plot.py", title="Trends over time",
+line_plot = st.Page("line_plot.py", title="Line plot",
                     icon=":material/show_chart:")  # analysis subpage 2
 world_map = st.Page("map.py", title="Interactive map",
                     icon=":material/public:")  # map page
