@@ -13,7 +13,7 @@ import plotly.express as px
 import streamlit as st
 
 # !test line: shows whether this file is executed at all
-st.write("line_plot.py is running")
+# st.write("line_plot.py is running")
 
 # -----------------
 # settings for page
@@ -33,10 +33,13 @@ DATA_PATH = Path(__file__).parent.parent / "data" / \
 
 VARIABLES = {
     "life_expectancy": "Life expectancy (years)",  # life expectancy at birth
-    # ! income per person in dollars, not inflation adjusted
+    # not adjusted for inflation
+    "current_gdp_capita": "GDP per capita (current US$)",
+    # inflation adjusted income per person in us dollars
     "constant_gdp_capita": "GDP per capita (constant 2015 US$)",
     # ! duration by law ?
-    "mean_edu_year": "Average schooling (years)",
+    "secondary_edu_years": "Secondary Schooling (years) by law",
+    "mean_edu_year": "Average completed schooling years in adults over 25",
     "hdi": "Human Development Index (0–1)",  # UNDP HDI
     # share of the labour force without a job
     "unemployment_rate": "Unemployment rate (%)",
@@ -57,7 +60,20 @@ VARIABLES = {
     # number of people living in rural areas
     "rural_population": "Rural population",
 }
-
+# World Average weights
+WEIGHTS = {
+    "life_expectancy": "population",
+    "constant_gdp_capita": "population",
+    "current_gdp_capita": "population",
+    "secondary_edu_years": "population",
+    # ! population as approx to adults, young countries too much weight ^...
+    "mean_edu_year": "population",
+    "hdi": "population",
+    "unemployment_rate": "population",
+    "median_age": "population",
+    "forest_ratio": "area_sq_km",
+    "pop_density": "area_sq_km",
+}
 # ----------------------------------------------
 # define full names for continent abbreviations
 # ----------------------------------------------
@@ -136,7 +152,7 @@ with st.container(border=False):  # NON framed box that holds all controls
             key="line_mode",  # unique ID
         )
         show_world = st.checkbox(    # tick box for world average
-            "World Average ",
+            "World Average",
             value=True,
             key="line_world",
         )
@@ -196,11 +212,30 @@ else:  # one line per continent
 # create world verage
 # --------------
 if show_world:
-    world = in_range.groupby("year", as_index=False)[variable].mean()
+    weight = WEIGHTS.get(variable)  # pop, area or nothing
+
+    if weight is None:
+        world = in_range.groupby("year", as_index=False)[
+            variable].mean()  # all countries count equal
+
+    else:
+        # dropped what not weight AND value
+        rows = in_range.dropna(subset=[variable, weight]).copy()
+        rows["value_x_weight"] = rows[variable] * \
+            rows[weight]  # e.g. edu x population
+        world = rows.groupby("year", as_index=False)[
+            ["value_x_weight", weight]].sum()
+
+        world[variable] = world["value_x_weight"]/world[weight]
+        world = world[["year", variable]]
+
+    every_year = pd.DataFrame({"year": range(start, end + 1)})
+    world = every_year.merge(world, on="year", how="left")
     world[line_col] = "World Average"
-    # part of other lines in chart
     plot_data = pd.concat([plot_data, world], ignore_index=True)
 
+
+# pandas converts auto
 
 # do NOT drop missing values: Plotly breaks the line where a value is missing,
 # so gaps in the data become visible jumps in the chart
@@ -254,7 +289,7 @@ with st.container(border=False):  # framed box for the chart
         last_year = int(valid["year"].max())
         st.caption(  # small grey text under the chart: coverage, gaps and source
             f"Data shown from {first_year} to {last_year}. Gaps in a line mean missing data for those years. "
-            "Continent averages are unweighted means across countries. "
+            "World average weighted by population (by area for forest cover and density); continent averages are simple means. "
             "Source: World Bank WDI, UNDP Human Development Report."
         )
 
