@@ -3,34 +3,40 @@ import streamlit as st
 from pathlib import Path
 
 # run game: streamlit run "app/guess_game.py"
-# Import data
+# Import data 
 project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "data_clean_final" / "final_clean.csv"
-
+flag_path = project_root / "data" / "webscrape" / "flags.csv" # add flags --> I want to add them to the country card
 
 @st.cache_data
 def load_data(path):
     df = pd.read_csv(path, keep_default_na=False, na_values=[""])
     return df
 
-
 df = load_data(data_path)
+flags = pd.read_csv(flag_path)
 
 # create hemisphere variable (north True, south false)
 df["hemi"] = df["capital_latitude"] >= 0
 df["hemi"] = df["hemi"].replace({True: "Northern", False: "Southern"})
 # actual continent names
-df["continent"] = df["continent"].str.replace(
-    {"NA": "North America", "SA": "South America", "OC": "Oceania", "EU": "Europe", "AS": "Asia", "AF": "Africa"})
+df["continent"] =df["continent"].str.replace({"NA": "North America", "SA": "South America", "OC": "Oceania", "EU": "Europe", "AS": "Asia", "AF": "Africa"})
 
 # I have to change because we are doing 2 modes: normal mode, hard mode
-normal_vars = ["country", "continent", "population", "constant_gdp_capita",
-               "area_sq_km", "capital_latitude", "capital_longitude"]
+normal_vars = ["iso3", "country", "continent", "population", "constant_gdp_capita", "area_sq_km", "capital_latitude", "capital_longitude"]
 normal_game = (df[df["year"] == 2023][normal_vars].dropna().copy())
 
-hard_vars = ["country", "continent", "hdi",
-             "pm2.5_pollution", "pop_density", "urban_pop_perc"]
+hard_vars = ["iso3", "country", "continent", "hdi", "pm2.5_pollution", "pop_density", "urban_pop_perc"]
 hard_game = (df[df["year"] == 2023][hard_vars].dropna().copy())
+
+# add flags to the game dataset
+normal_game = normal_game.merge(flags[["iso3", "flag_url"]], on="iso3", how="left")
+hard_game = hard_game.merge(flags[["iso3", "flag_url"]], on="iso3", how="left")
+
+# print(normal_game["flag_url"].isna().sum())
+# print(hard_game["flag_url"].isna().sum())
+# print(len(hard_game))
+# print(len(normal_game))
 
 st.set_page_config(layout="wide")
 
@@ -92,22 +98,30 @@ mode_col, reset_col = st.columns([5, 1])
 # choose game mode
 with mode_col:
     mode = st.segmented_control(
-        "Game mode", options=["Normal", "Hard"], default="Normal")
+        "Game mode", 
+        options=["Normal", "Hard"], 
+        default="Normal", 
+        help= """
+            The reference year is 2023.
+
+            172 countries in normal mode. 
+
+            176 countries in hard mode.
+        """)
 
 # reset button (pick another random country)
 with reset_col:
     st.write("")
     st.write("")
-    reset_clicked = st.button(
-        "Reset Game", help="resetting the game will choose another random target country")
-
-# choose which data frame to use
+    reset_clicked = st.button("Reset Game", help="resetting the game will choose another random target country")
+    
+# choose which data frame to use 
 if mode == "Normal":
     game_data = normal_game
 else:
     game_data = hard_game
 
-# rember which mode we are in currently
+# rember which mode we are in currently 
 if "game_mode" not in st.session_state:
     st.session_state.game_mode = mode
 
@@ -135,13 +149,13 @@ if "history" not in st.session_state:
     st.session_state.history = []
 
 # win condition
-if "guessed_correctly" not in st.session_state:
+if "guessed_correctly" not in st.session_state: 
     st.session_state.guessed_correctly = False
 
 # text selectbox (changes after the first atempt)
 if st.session_state.attempts == 0:
     placeholder_text = "start typing a country"
-else:
+else: 
     placeholder_text = "start typing another country"
 
 # text for the guess button (changes after the first attempt)
@@ -150,7 +164,7 @@ if st.session_state.attempts == 0:
 else:
     button_text = "Guess again"
 
-# start game
+# start game 
 if not st.session_state.guessed_correctly:
 
     # add container for the input (man I should I have done this beforee :/)
@@ -159,8 +173,7 @@ if not st.session_state.guessed_correctly:
 
         # search bar
         country_list = sorted(game_data["country"].unique())
-        user_guess = st.selectbox(
-            "enter a country", options=country_list, index=None, placeholder=placeholder_text)
+        user_guess = st.selectbox("enter a country", options=country_list, index=None, placeholder=placeholder_text)
 
         # guess button, then match searched country with country in the data
         if st.button(button_text):
@@ -174,10 +187,10 @@ if not st.session_state.guessed_correctly:
 
                     # compare emispehere --> normal mode still too difficult
                     # if guess["hemi"] == st.session_state.target["hemi"]:
-                    # hemi_result = "correct"
+                        # hemi_result = "correct"
                     # else:
-                    #  hemi_result = "wrong"
-
+                       #  hemi_result = "wrong"
+                    
                     # compare continent -> use continent instead
                     if guess["continent"] == st.session_state.target["continent"]:
                         continent_result = "correct"
@@ -185,8 +198,7 @@ if not st.session_state.guessed_correctly:
                         continent_result = "wrong"
 
                     # Compare area (in square kilometers) -> 5% tolerance for correct
-                    difference = abs(
-                        guess["area_sq_km"] - st.session_state.target["area_sq_km"])
+                    difference = abs(guess["area_sq_km"] - st.session_state.target["area_sq_km"])
                     tolerance = st.session_state.target["area_sq_km"] * 0.05
                     # try to add also "close" results
                     close_tolerance = st.session_state.target["area_sq_km"] * 0.10
@@ -200,8 +212,7 @@ if not st.session_state.guessed_correctly:
                         area_result = "lower"
 
                     # Compare GDP per capita -> 5% tolerance for correct
-                    difference = abs(
-                        guess["constant_gdp_capita"] - st.session_state.target["constant_gdp_capita"])
+                    difference = abs(guess["constant_gdp_capita"] - st.session_state.target["constant_gdp_capita"])
                     tolerance = st.session_state.target["constant_gdp_capita"] * 0.05
                     close_tolerance = st.session_state.target["constant_gdp_capita"] * 0.10
                     if difference <= tolerance:
@@ -214,8 +225,7 @@ if not st.session_state.guessed_correctly:
                         gdp_result = "lower"
 
                     # Compare population -> 5% tolerance
-                    difference = abs(
-                        guess["population"] - st.session_state.target["population"])
+                    difference = abs(guess["population"] - st.session_state.target["population"])
                     tolerance = st.session_state.target["population"] * 0.05
                     close_tolerance = st.session_state.target["population"] * 0.10
                     if difference <= tolerance:
@@ -227,20 +237,18 @@ if not st.session_state.guessed_correctly:
                     else:
                         pop_result = "lower"
 
-                    # compare latitude -> 3 tolerance
-                    lat_diff = st.session_state.target["capital_latitude"] - \
-                        guess["capital_latitude"]
-                    lon_diff = st.session_state.target["capital_longitude"] - \
-                        guess["capital_longitude"]
+                    # compare latitude -> 3 tolerance 
+                    lat_diff = st.session_state.target["capital_latitude"] - guess["capital_latitude"]
+                    lon_diff = st.session_state.target["capital_longitude"] - guess["capital_longitude"]
                     tolerance = 3
-
+                        
                     if lat_diff > tolerance:
                         vertical = "north"
                     elif lat_diff < -tolerance:
                         vertical = "south"
                     else:
                         vertical = ""
-
+                        
                     # compare longitude
                     if lon_diff > tolerance:
                         horizontal = "east"
@@ -248,7 +256,7 @@ if not st.session_state.guessed_correctly:
                         horizontal = "west"
                     else:
                         horizontal = ""
-
+                        
                     # combine directions togheter
                     if vertical and horizontal:
                         direction = f"{vertical}-{horizontal}"
@@ -263,6 +271,7 @@ if not st.session_state.guessed_correctly:
                     st.session_state.history.append({
                         "Attempt": st.session_state.attempts,
                         "Country": guess["country"],
+                        "Flag": guess["flag_url"],
                         "Continent": {
                             "value": guess["continent"],
                             "result": continent_result
@@ -285,15 +294,14 @@ if not st.session_state.guessed_correctly:
                 # comparisons for hard mode
                 else:
 
-                    # compare continent
+                    # compare continent 
                     if guess["continent"] == st.session_state.target["continent"]:
                         continent_result = "correct"
                     else:
                         continent_result = "wrong"
 
                     # compare population density -> 5% tolerance
-                    difference = abs(
-                        guess["pop_density"] - st.session_state.target["pop_density"])
+                    difference = abs(guess["pop_density"] - st.session_state.target["pop_density"]) 
                     tolerance = st.session_state.target["pop_density"] * 0.05
                     close_tolerance = st.session_state.target["pop_density"] * 0.10
                     if difference <= tolerance:
@@ -306,8 +314,7 @@ if not st.session_state.guessed_correctly:
                         density_result = "lower"
 
                     # Compare hdi -> 5% tolerance
-                    difference = abs(
-                        guess["hdi"] - st.session_state.target["hdi"])
+                    difference = abs(guess["hdi"] - st.session_state.target["hdi"])
                     tolerance = st.session_state.target["hdi"] * 0.05
                     close_tolerance = st.session_state.target["hdi"] * 0.10
                     if difference <= tolerance:
@@ -320,9 +327,8 @@ if not st.session_state.guessed_correctly:
                         hdi_result = "lower"
 
                     # Compare pollution -> 5% tolerance
-                    difference = abs(
-                        guess["pm2.5_pollution"] - st.session_state.target["pm2.5_pollution"])
-                    tolerance = st.session_state.target["pm2.5_pollution"] * 0.05
+                    difference = abs(guess["pm2.5_pollution"] - st.session_state.target["pm2.5_pollution"]) 
+                    tolerance = st.session_state.target["pm2.5_pollution"] * 0.05 
                     close_tolerance = st.session_state.target["pm2.5_pollution"] * 0.10
                     if difference <= tolerance:
                         pollution_result = "correct"
@@ -334,9 +340,8 @@ if not st.session_state.guessed_correctly:
                         pollution_result = "lower"
 
                     # compare urban population (as % of total population)
-                    difference = abs(
-                        guess["urban_pop_perc"] - st.session_state.target["urban_pop_perc"])
-                    tolerance = 2  # percentage points for tolerance
+                    difference = abs(guess["urban_pop_perc"] - st.session_state.target["urban_pop_perc"]) 
+                    tolerance = 2 # percentage points for tolerance
                     close_tolerance = 4
                     if difference <= tolerance:
                         urban_result = "correct"
@@ -351,6 +356,7 @@ if not st.session_state.guessed_correctly:
                     st.session_state.history.append({
                         "Attempt": st.session_state.attempts,
                         "Country": guess["country"],
+                        "Flag": guess["flag_url"],
                         "Continent": {
                             "value": guess["continent"],
                             "result": continent_result
@@ -371,22 +377,18 @@ if not st.session_state.guessed_correctly:
                             "value": guess["hdi"],
                             "result": hdi_result
                         }
-                    })
-
-                # win condition
+                     })
+    
+                # win condition 
                 if guess["country"] == st.session_state.target["country"]:
-                    st.success(
-                        f"you win in {st.session_state.attempts} guesses!")
+                    st.success(f"you win in {st.session_state.attempts} guesses!")
                     st.session_state.guessed_correctly = True
                 else:
-                    st.info(
-                        "Wrong! Choose another country above and press **Guess again**.")
+                    st.info("Wrong! Choose another country above and press **Guess again**.")
 
 # display game history table (only after each guess) -> problem: the game should not look like this
 
 # use html to color each card
-
-
 def result_card(value, result):
     if result == "correct":
         background = "#bbedb6"
@@ -422,7 +424,7 @@ def result_card(value, result):
         """
         <style>
         [class*="st-key-neutral_card_"] {
-            background-color: #C7C2C2;
+            background-color: #DBDCDC;
             color: #222222;
             padding: 15px;
             border-radius: 10px;
@@ -436,7 +438,7 @@ def result_card(value, result):
         </style>
         """,
         unsafe_allow_html=True
-    )
+    )  
 
 
 # now i will use the game history to create the UI -> use st.columns to create one row for each guess
@@ -450,76 +452,79 @@ if st.session_state.history:
         if mode == "Normal":
 
             # headers (normal mode) -> use html to center the text
-            headers_normal = ["Country", "Continent", "Area",
-                              "Population", "GDP per capita", "Direction"]
+            headers_normal = ["Country", "Continent", "Area", "Population", "GDP per capita", "Direction"]
             header_cols = st.columns(6)
             for col, header in zip(header_cols, headers_normal):
-                col.markdown(
-                    f"<div style='text-align: center;'><strong>{header}</strong></div>", unsafe_allow_html=True)
+                col.markdown(f"<div style='text-align: center;'><strong>{header}</strong></div>", unsafe_allow_html=True)
 
             # rows -> add container for each clue
             for i, row in enumerate(st.session_state.history):
-                cols = st.columns(
-                    [1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
+                cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
 
-                with cols[0].container(border=True, key=f"neutral_card_1_{i}"):
-                    st.markdown(f"**{row["Country"]}**")
+                with cols[0].container(border=False, key=f"neutral_card_1_{i}"):
+                    st.markdown(
+                        f"""
+                        <div style="text-align: center;">
+                            <img src="{row['Flag']}" width="45">
+                            <div style="margin-top: 10px;"><strong>{row['Country']}</strong></div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                )
                 with cols[1]:
-                    result_card(row["Continent"]["value"],
-                                row["Continent"]["result"])
+                    result_card(row["Continent"]["value"], row["Continent"]["result"])
                 with cols[2]:
-                    result_card(
-                        f'{row["Area"]["value"]:,.0f} km²', row["Area"]["result"])
+                    result_card(f'{row["Area"]["value"]:,.0f} km²', row["Area"]["result"])
                 with cols[3]:
-                    result_card(
-                        f'{row["Population"]["value"]/1_000_000:.1f} M', row["Population"]["result"])
+                    result_card(f'{row["Population"]["value"]/1_000_000:.1f} M', row["Population"]["result"])
                 with cols[4]:
-                    result_card(
-                        f'${row["GDP per capita"]["value"]:,.0f}', row["GDP per capita"]["result"])
-                with cols[5].container(border=True, key=f"neutral_card_2_{i}"):
+                    result_card(f'${row["GDP per capita"]["value"]:,.0f}', row["GDP per capita"]["result"])
+                with cols[5].container(border=False, key=f"neutral_card_2_{i}"):
                     st.markdown(f"**{row["Direction"]}**")
 
-                st.space("xsmall")  # space between cards (vertically)
-
+                st.space("xsmall") # space between cards (vertically)
+                
         else:
 
             # headers (hard mode) -> use html to center the text
-            headers_hard = ["Country", "Continent", "Population density",
-                            "PM2.5 pollution", "Urban population", "HDI"]
+            headers_hard = ["Country", "Continent", "Population density", "PM2.5 pollution", "Urban population", "HDI"]
             header_cols = st.columns(6)
             for col, header in zip(header_cols, headers_hard):
-                col.markdown(
-                    f"<div style='text-align: center;'><strong>{header}</strong></div>", unsafe_allow_html=True)
-
+                col.markdown(f"<div style='text-align: center;'><strong>{header}</strong></div>", unsafe_allow_html=True)
+        
             # rows -> add container for each clue
             for i, row in enumerate(st.session_state.history):
-                cols = st.columns(
-                    [1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
-
-                with cols[0].container(border=True, key=f"neutral_card_3_{i}"):
-                    st.markdown(f"**{row["Country"]}**")
+                cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
+        
+                with cols[0].container(border=False, key=f"neutral_card_3_{i}"):
+                    st.markdown(
+                        f"""
+                        <div style="text-align: center;">
+                            <img src="{row['Flag']}" width="45">
+                            <div style="margin-top: 10px;"><strong>{row['Country']}</strong></div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True
+                )
                 with cols[1]:
-                    result_card(row["Continent"]["value"],
-                                row["Continent"]["result"])
+                    result_card(row["Continent"]["value"], row["Continent"]["result"])
                 with cols[2]:
-                    result_card(
-                        f'{row["Population density"]["value"]:,.1f}/km²', row["Population density"]["result"])
+                    result_card(f'{row["Population density"]["value"]:,.1f}/km²', row["Population density"]["result"])
                 with cols[3]:
-                    result_card(
-                        f'{row["PM2.5 pollution"]["value"]:.1f} PM2.5 (µg/m³)', row["PM2.5 pollution"]["result"])
+                    result_card(f'{row["PM2.5 pollution"]["value"]:.1f} PM2.5 (µg/m³)', row["PM2.5 pollution"]["result"])
                 with cols[4]:
-                    result_card(
-                        f'{row["Urban population"]["value"]:.1f}%', row["Urban population"]["result"])
+                    result_card(f'{row["Urban population"]["value"]:.1f}%', row["Urban population"]["result"])
                 with cols[5]:
-                    result_card(f'{row["HDI"]["value"]:.3f}',
-                                row["HDI"]["result"])
+                    result_card(f'{row["HDI"]["value"]:.3f}', row["HDI"]["result"])
 
                 st.space("xsmall")
-
-# reset button
+        
+# reset button 
 if reset_clicked:
     st.session_state.target = game_data.sample(1).iloc[0]
     st.session_state.attempts = 0
     st.session_state.history = []
     st.session_state.guessed_correctly = False
     st.rerun()
+
+
