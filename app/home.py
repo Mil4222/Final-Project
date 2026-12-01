@@ -123,12 +123,31 @@ with st.container(border=True, key="setting_card_title"):
 
     # infos (hidden)
     with st.expander("about worldwise"):
-        st.write("Welcome to WorldWise! " \
-        "It's an interactive learning app where you can learn about geography," \
-        " development and economics, and how they're connected.")
+        st.write("""
+        Welcome to **WorldWise**! An interactive app where you can explore how
+        geography, development and economics are connected.
+
+        Compare countries on the **scatter plot**, see how things change in **trends over time**,
+        test relationships with **regression models**, browse the **interactive map**,
+        or challenge yourself in **Guess the Country**.
+        """)
     with st.expander("about the team"):
-        st.write("placeholder -> not super necessary but fun :)")
+        st.write(   """
+        Hi! We're **Tea, Mila & Ivana**, economics students at the **University of Zurich**.
+
+        WorldWise is our final project for the undergraduate course
+        **Data Analytics with Python**. Hope you enjoy exploring it!
+        """)
+        left, middle, right = st.columns([1, 2, 1])
+    with middle:
+        st.image(project_root / "images" / "GroupPhoto.jpg", width=350, caption="Tea, Ivana & Mila - First Meeting")
     with st.expander("data and sources"):
-        st.write("placeholder")
+        st.write(""" All our data comes from free, public sources, like
+        **[World Bank Open Data](https://data.worldbank.org)**, **[UN](https://www.un.org/en/library/page/databases)** and **[GeoNames](https://www.geonames.org/)** platform.
+        We combined geographic data with socioeconomic indicators like
+        unemployment and urban population, cleaned it up, and matched it by country.
+
+        Some countries or years may be missing where no data was available.
+        And remember: correlation ≠ causation! """)
 
 
