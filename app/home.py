@@ -14,9 +14,6 @@ project_root = Path(__file__).resolve().parents[1]
 logo_path = project_root / "images" / "logo_image.png"
 map_path = project_root / "images" / "map_image.png"
 
-# logo 
-st.image(logo_path, width="stretch")
-
 # get links to all pages
 from pages import (game, main_plot, line_plot, models, world_map)
 
@@ -27,7 +24,7 @@ def get_base64_image(path):
 
 map_base64 = get_base64_image(map_path)
 
-# add background with css (add blur so it's not super distracting)
+# add background with css (add blur so it's not super distracting) and logo box
 st.markdown(
     f"""
     <style>
@@ -48,12 +45,33 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+# logo container style
+st.markdown(
+    """
+    <style>
+    .st-key-logo_box {
+        border-radius: 12px;
+        border: 4px solid #5F8E5E;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+# logo 
+with st.container(key="logo_box"):
+    st.image(logo_path, width="stretch")
+
+# here goes the subtitle
+st.markdown("<p style='text-align:center; font-size:25px;'>Explore the world through data</p>", unsafe_allow_html=True)
+
 # style container (make blurry, so that you can see the map underneath)
 st.markdown(
     """
     <style>
     .st-key-setting_card_title {
-        background-color: rgba(255, 255, 255, 0.35);
+        background-color: rgba(255, 255, 255, 0.45);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         border-radius: 12px;
@@ -76,6 +94,7 @@ st.markdown(
         border: none;
         box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
         text-align: center;
+        border: 2px solid #5F8E5E;
     }
     </style>
     """,
@@ -85,7 +104,7 @@ st.markdown(
 with st.container(border=True, key="setting_card_title"):
 
     # here goes the subtitle
-    st.subheader("**subtitle**")
+    # st.subheader("**subtitle**")
 
     # page links 
     # so for the links I think I have to change the links 
