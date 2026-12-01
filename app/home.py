@@ -117,7 +117,7 @@ with st.container(border=True, key="setting_card_title"):
     with cols[2].container(border=True, key="setting_links_3"):
         st.page_link(models, label="regressions")
     with cols[3].container(border=True, key="setting_links_4"):
-        st.page_link(world_map, label="interactive map")
+        st.page_link(world_map, label="map")
     with cols[4].container(border=True, key="setting_links_5"):
         st.page_link(game, label="game")
 
