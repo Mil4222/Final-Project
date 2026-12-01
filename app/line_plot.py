@@ -35,6 +35,7 @@ st.markdown(
 
 DATA_PATH = Path(__file__).parent.parent / "data" / \
     "data_clean_final" / "final_clean.csv"
+
 # not absolute path for compatibiliy reason
 # path built from where code file is not dependent on terminal or computer
 

@@ -4,6 +4,7 @@ import streamlit as st
 import plotly.express as px
 from pathlib import Path
 
+
 # run page: streamlit run "app/map.py"
 
 # idea for the map:
@@ -25,7 +26,6 @@ else:
     flag_by_iso = {}  # no flags file -> cards are shown without flags
 
 # import data
-
 
 @st.cache_data
 def load_data(path):
@@ -49,6 +49,7 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
+
 
 # set variables
 map_vars = {

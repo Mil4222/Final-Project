@@ -5,6 +5,7 @@ import plotly.express as px
 
 from pathlib import Path
 
+
 DATA_PATH= DATA_PATH = Path(__file__).parent.parent / "data" / \
     "data_clean_final" / "final_clean.csv"
 
