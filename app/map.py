@@ -4,7 +4,6 @@ import streamlit as st
 import plotly.express as px
 from pathlib import Path
 
-
 # run page: streamlit run "app/map.py"
 
 # idea for the map:
@@ -26,6 +25,7 @@ else:
     flag_by_iso = {}  # no flags file -> cards are shown without flags
 
 # import data
+
 
 @st.cache_data
 def load_data(path):
@@ -49,7 +49,6 @@ st.markdown(
     """,
     unsafe_allow_html=True
 )
-
 
 # set variables
 map_vars = {
@@ -122,12 +121,24 @@ def find_twins(pool, target, n):
 # for cards full continent games
 continent_names = {"AF": "Africa", "AS": "Asia", "EU": "Europe",
                    "NA": "North America", "SA": "South America", "OC": "Oceania"}
-
+# text for info button
+LIMITATIONS = """
+- **Data:** World Bank and UNDP. Some values are estimates and can change later.
+- **Grey countries:** no data for this indicator in this year (or not in the dataset).
+- **Years:** HDI and median age are only available until 2023.
+- **Ranks:** rank 1 = highest value, except PM2.5 and unemployment (rank 1 = lowest).
+- **Similar countries:** based on 6 indicators, so they only work in years where all 6 exist (until 2023).
+- **Similar countries** describe a similar profile in numbers, they do not mean the countries are alike in every way.
+"""
 
 # title
 with st.container(border=False):
     st.title("Explore the world")
     st.write("click on a country to see the data for that country")
+
+# info icon w limitations
+with st.popover("Limitations", icon=":material/info:"):
+    st.markdown(LIMITATIONS)
 
 
 # settings (select variable and year)
@@ -137,12 +148,11 @@ with st.container(border=True, key="setting_card"):
     with cols[0]:
         # choose variable (display the values in the selectbox)
         select_label = st.selectbox(
-            "choose and indicator", options=list(map_vars.values()))
+            "choose an indicator", options=list(map_vars.values()))
 
-        selected_var = next(
-            key for key, value in map_vars.items()
-            if value == select_label
-        )
+        for key, label in map_vars.items():  # changed
+            if label == select_label:
+                selected_var = key
 
     with cols[1]:
         # choose year
@@ -226,7 +236,11 @@ if selected_var in log_vars:
     low = int(np.floor(map_data["color_value"].min()))
     high = int(np.ceil(map_data["color_value"].max()))
     tick_values = list(range(low, high + 1))
-    tick_labels = [f"{10 ** t:,.0f}" for t in tick_values]
+    # tick_labels = [f"{10 ** t:,.0f}" for t in tick_values]
+    if selected_var == "population":
+        tick_labels = [f"{10 ** t / 1_000_000:,g}" for t in tick_values]
+    else:
+        tick_labels = [f"{10 ** t:,.0f}" for t in tick_values]
     fig.update_coloraxes(colorbar=dict(
         title=units[selected_var], tickvals=tick_values, ticktext=tick_labels))
 else:
@@ -318,7 +332,11 @@ else:
                     same_year, country, 3)  # 3 most similars
                 twin_names = ", ".join(twins_today["country"])
                 st.markdown(
-                    f"**most similar countries in {year}:** {twin_names}")
+                    f"**most similar countries in {year}:** {twin_names}",
+                    help="similarity based on life expectancy, GDP per capita, HDI, urban population, "
+                         "median age and years of schooling. only works until 2023, "
+                         "because HDI and median age end there.",
+                )
 
                 # twin in time, what country looked like selected country at least 10 yrs ago
                 past = df[(df["iso3"] != selected_iso) & (
@@ -329,10 +347,10 @@ else:
                     st.markdown(
                         f"**time twin:** {country['country']} today looks most like "
                         f"**{twin['country']} in {int(twin['year'])}**")
-                st.caption(
-                    "similarity based on life expectancy, GDP per capita, HDI, urban population, "
-                    "median age and years of schooling"
-                )
+                # st.caption(
+                #     "similarity based on life expectancy, GDP per capita, HDI, urban population, "
+                #     "median age and years of schooling"
+                # )
 
 
 # what can we improve:
