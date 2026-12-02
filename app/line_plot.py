@@ -73,6 +73,13 @@ WEIGHTS = {
     "median_age": "population",
     "forest_ratio": "area_sq_km",
     "pop_density": "area_sq_km",
+    "pm2.5_pollution": "population",
+    # ----------------------------------
+    "urban_pop_perc": "population",
+    "urban_pop_growth": "population"
+
+
+
 }
 # ----------------------------------------------
 # define full names for continent abbreviations
@@ -246,6 +253,9 @@ has_data = plot_data[variable].notna().any()
 # container for the chart
 # -------------------------------
 
+clicked_year = None
+clicked_names = []
+
 with st.container(border=False):  # framed box for the chart
     # ! chart title: variable and time span, do we want to keep it like this
     st.subheader(f"{VARIABLES[variable]}, {start}–{end}")
@@ -277,32 +287,216 @@ with st.container(border=False):  # framed box for the chart
             color="black", dash="dash"))  # specification how world average line should look
 
         # hovering shows all lines' values for that year at once; hover over plot and see all countries
-        fig.update_layout(hovermode="x unified")
+        fig.update_layout(hovermode="closest", hoverdistance=100)
+
         # show the chart on the page, with built in features
-        st.plotly_chart(fig, key="line_chart")
+        # st.plotly_chart(fig, key="line_chart")
+        event = st.plotly_chart(fig, key="line_chart",
+                                on_select="rerun", selection_mode="points")
 
-        # rows with a real value (only used for the caption)
+        # what was clicked(year and country, continent. world)
+        points = event.selection["points"]
+        if points:
+            # clicked_name = points[0]["legendgroup"]
+            # clicked_year = int(points[0]["x"])
+            clicked_year = int(points[0]["x"])
+            # because unfiied hover, click selects all, user pics
+            for point in points:
+                name = point["legendgroup"]
+                if name not in clicked_names:
+                    clicked_names.append(name)
+
+        #! rows with a real value (only used for caption)
         valid = plot_data.dropna(subset=[variable])
-        # first year with data in the selection
+        # first year w data in selection
         first_year = int(valid["year"].min())
-        # last year with data in the selection
+        # last year with data in the selction
         last_year = int(valid["year"].max())
-        st.caption(  # small grey text under the chart: coverage, gaps and source
-            f"Data shown from {first_year} to {last_year}. Gaps in a line mean missing data for those years. "
-            "World average weighted by population (by area for forest cover and density); continent averages are simple means. "
-            "Source: World Bank WDI, UNDP Human Development Report."
-        )
 
-# --------------------------
-# notes under chart
-# --------------------------
+       # TODO: information icon explanation that data shown from year x to y. gaps in line mean missing data. world aerag weighed by populagion or area per suare km. source: world band qwdi, undp human development report
 
-with st.container(border=True):  # framed box for the interpretation
-    # line 1: describe
-    st.markdown("**What you see:** how the chosen variable developed over time.")
-    # line 2: the point
-    st.markdown(
-        "**Why it matters:** trends show whether gaps between countries are closing or widening.")
-    # line 3: limits
-    st.markdown(
-        "**Caveat:** some variables start late (HDI from 1990, unemployment from 1991).")
+
+# on_select="rerun": clicking a point reruns the page and tels us which point was clicked
+
+
+# details for the clicked point
+
+# text fir icon button
+LIMITATIONS = """
+- **Data:** World Bank and UNDP. Some values are estimates and can change later.
+- **Gaps:** missing years are shown as gaps in the line.
+- **World average:** weighted by population (by area for forest and density). Only countries with data in that year are included.
+- **Continent averages:** simple means, every country counts the same.
+- **Countries:** 176 countries. Small territories, Israel and Palestine are not included.
+- **GDP in current US$** is not adjusted for inflation.
+- **"Where the world was"** compares only one number. It describes, it does not explain why.
+"""
+
+
+def world_by_year(data, variable):
+    # weighed world av. same calculation as world line
+    weight = WEIGHTS.get(variable)
+
+    # no weight for this variable -> normal average
+    if weight is None:
+        return data.groupby("year")[variable].mean()
+
+    # no weight normal average
+    rows = data.dropna(subset=[variable, weight]).copy()
+    rows["value_x_weight"] = rows[variable] * rows[weight]
+    sums = rows.groupby("year")[["value_x_weight", weight]].sum()
+    return sums["value_x_weight"]/sums[weight]
+
+
+with st.container(border=True):
+
+    # info icon w limitations
+    with st.popover("Limitations", icon=":material/info:"):
+        st.markdown(LIMITATIONS)
+
+    # nothing clicked then show only hint
+    # if clicked_name is None:
+    #     st.info(
+    #         "click on a point of a line to see the details for the country and year")
+    # else:
+    #     st.subheader(f"{clicked_name}, {clicked_year}")
+
+    # nothing clicked then show only hint
+    if clicked_year is None:
+        st.info(
+            "click on a point of a line to see the details for that country and year")
+    else:
+        # options = []
+        # for name in clicked_names:
+        #     if name != "World Average":
+        #         options.append(name)
+        # if "World Average" in clicked_names:
+        #     options.append("World Average")
+
+        # # user chooses which line
+        # clicked_name = st.selectbox(
+        #     f"show details for {clicked_year}:",
+        #     options,
+        #     key="line_detail_name",
+        # )
+        # all lines that have a value in the clicked year
+        # year_rows = plot_data[plot_data["year"] == clicked_year]
+        # year_rows = year_rows.dropna(subset=[variable])
+
+        # # countries A to Z, world average at the end
+        # options = []
+        # for name in sorted(year_rows[line_col].unique()):
+        #     if name != "World Average":
+        #         options.append(name)
+        # if "World Average" in year_rows[line_col].values:
+        #     options.append("World Average")
+
+        # # the clicked line is pre-selected in the dropdown
+        # start_index = 0
+        # if clicked_names[0] in options:
+        #     start_index = options.index(clicked_names[0])
+
+        # # user can still switch to another line
+        # clicked_name = st.selectbox(
+        #     f"show details for {clicked_year}:",
+        #     options,
+        #     index=start_index,
+        # )
+        clicked_name = clicked_names[0]
+        st.subheader(f"{clicked_name}, {clicked_year}")
+
+        # all years of clicked line, only chosen years
+        line_data = plot_data[plot_data[line_col] == clicked_name]
+        line_data = line_data.dropna(subset=[variable]).sort_values("year")
+
+        # row of clciked year
+        clicked_row = line_data[line_data["year"] == clicked_year]
+
+        # the clicked point not in chart or other settings, then stops
+        if clicked_row.empty:
+            st.write("no data for this point. click on a point in the chart again.")
+            st.stop()
+
+        # value in clicked year
+        value = clicked_row[variable].iloc[0]
+
+        # two cards next to eachother
+        card1, card2 = st.columns(2)
+
+        # card 1 shows summary of chosen time span
+
+        average = line_data[variable].mean()
+
+        lowest_value = line_data[variable].min()
+        lowest_year = line_data.loc[line_data[variable].idxmin(), "year"]
+
+        highest_value = line_data[variable].max()
+        highest_year = line_data.loc[line_data[variable].idxmax(), "year"]
+
+        with card1.container(border=True):
+            st.markdown(f"**Summary {start}-{end}**")
+            st.metric(f"value in {clicked_year}", f"{value:,.2f}")
+            st.write(f"average: **{average:,.2f}**")
+            st.write(f"lowest : **{lowest_value:,.2f}** (in {lowest_year})")
+            st.write(f"highest: **{highest_value:,.2f}** (in {highest_year})")
+
+        # card2 shows comaprison between clicked country level to world at this level
+        world = world_by_year(df, variable).dropna()
+        first_world_year = world.index[0]
+        last_world_year = world.index[-1]
+
+        with card2.container(border=True):
+            st.markdown("**Compared with the world**")
+
+        # when clicked line is world average
+            if clicked_name == "World Average":
+                st.write("this is the world average itself")
+
+        # value lower than world average ever was
+            elif value < world.min():
+                st.metric("the world was at this level in",
+                          f"before {first_world_year}")
+                st.write(
+                    f"Lower than the world average in any year since {first_world_year}.")
+
+        # value higher than world average ever was
+            elif value > world.max():
+                st.metric("the world was at this level in", "never")
+                st.write(
+                    f"Higher than the world average in any year up to {last_world_year}.")
+
+        # when world average closest to clicked value
+
+            else:
+                distance = (world-value).abs()
+                closest_year = distance.idxmin()
+                years_apart = abs(clicked_year - closest_year)
+
+                st.metric("the world was at this level in", closest_year)
+
+                if closest_year < clicked_year:
+                    st.write(
+                        f"{clicked_name} was where the world was **{years_apart} years earlier**.")
+                elif closest_year > clicked_year:
+                    st.write(
+                        f"{clicked_name} was where the world was only **{years_apart} years later**.")
+                else:
+                    st.write(
+                        f"{clicked_name} was at about the same level as the world.")
+
+            # world value in the clicked year given there is one
+            if clicked_name != "World Average" and clicked_year in world.index:
+                world_now = world[clicked_year]
+                st.caption(f"world average in {clicked_year}: {world_now:,.2f} "
+                           f"(difference {value-world_now:+,.2f})")
+
+        # all values as a table when click
+        with st.expander(f"show all values for {clicked_name}"):
+            table = line_data[["year", variable]]
+            st.dataframe(table, hide_index=True)
+            st.download_button(
+                "download as CSV",
+                data=table.to_csv(index=False),
+                file_name=f"{clicked_name}_{variable}.csv",
+                key="line_download",
+            )

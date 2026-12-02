@@ -5,6 +5,7 @@
 
 
 # import streamlit
+from pages import (home, game, main_plot, line_plot, models, world_map)
 import streamlit as st
 
 # settings for the page
@@ -13,9 +14,6 @@ st.set_page_config(
     page_icon="🌍",  # icon shown in the browser tab
     layout="wide",  # full screen width
 )
-
-
-from pages import (home, game, main_plot, line_plot, models, world_map)
 
 # sidebar menu
 navigation = st.navigation(
