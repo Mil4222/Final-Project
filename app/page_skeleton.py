@@ -15,6 +15,24 @@ st.set_page_config(
     layout="wide",  # full screen width
 )
 
+
+st.markdown(
+    """
+    <style>
+    [data-testid="stSidebar"] {
+        background-color: rgba(240, 235, 200, 0.20);  /* last number = opacity */
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-right: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    [data-testid="stSidebar"] > div:first-child {
+        background-color: transparent;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 # sidebar menu
 navigation = st.navigation(
     {  # dictionary: heading in the menu -> list of pages under that heading

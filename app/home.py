@@ -12,10 +12,7 @@ import base64
 # set path
 project_root = Path(__file__).resolve().parents[1]
 logo_path = project_root / "images" / "logo_image.png"
-map_path = project_root / "images" / "map_image.png"
-
-# logo 
-st.image(logo_path, width="stretch")
+map_path = project_root / "images" / "map_image.jpg"
 
 # get links to all pages
 from pages import (game, main_plot, line_plot, models, world_map)
@@ -27,7 +24,7 @@ def get_base64_image(path):
 
 map_base64 = get_base64_image(map_path)
 
-# add background with css (add blur so it's not super distracting)
+# add background with css (add blur so it's not super distracting) and logo box
 st.markdown(
     f"""
     <style>
@@ -48,12 +45,33 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+# logo container style
+st.markdown(
+    """
+    <style>
+    .st-key-logo_box {
+        border-radius: 12px;
+        border: 4px solid #5F8E5E;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+# logo 
+with st.container(key="logo_box"):
+    st.image(logo_path, width="stretch")
+
+# here goes the subtitle
+st.markdown("<p style='text-align:center; font-size:25px;'>Explore the world through data</p>", unsafe_allow_html=True)
+
 # style container (make blurry, so that you can see the map underneath)
 st.markdown(
     """
     <style>
     .st-key-setting_card_title {
-        background-color: rgba(255, 255, 255, 0.35);
+        background-color: rgba(255, 255, 255, 0.45);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         border-radius: 12px;
@@ -76,6 +94,7 @@ st.markdown(
         border: none;
         box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
         text-align: center;
+        border: 2px solid #5F8E5E;
     }
     </style>
     """,
@@ -85,7 +104,7 @@ st.markdown(
 with st.container(border=True, key="setting_card_title"):
 
     # here goes the subtitle
-    st.subheader("**subtitle**")
+    # st.subheader("**subtitle**")
 
     # page links 
     # so for the links I think I have to change the links 
@@ -96,7 +115,7 @@ with st.container(border=True, key="setting_card_title"):
     with cols[1].container(border=True, key="setting_links_2"):
         st.page_link(line_plot, label="line plot")
     with cols[2].container(border=True, key="setting_links_3"):
-        st.page_link(models, label="regression")
+        st.page_link(models, label="regressions")
     with cols[3].container(border=True, key="setting_links_4"):
         st.page_link(world_map, label="map")
     with cols[4].container(border=True, key="setting_links_5"):
@@ -104,10 +123,31 @@ with st.container(border=True, key="setting_card_title"):
 
     # infos (hidden)
     with st.expander("about worldwise"):
-        st.write("placeholder -> explain what is the app")
+        st.write("""
+        Welcome to **WorldWise**! An interactive app where you can explore how
+        geography, development and economics are connected.
+
+        Compare countries on the **scatter plot**, see how things change in **trends over time**,
+        test relationships with **regression models**, browse the **interactive map**,
+        or challenge yourself in **Guess the Country**.
+        """)
     with st.expander("about the team"):
-        st.write("placeholder -> not super necessary but fun :)")
+        st.write(   """
+        Hi! We're **Tea, Mila & Ivana**, economics students at the **University of Zurich**.
+
+        WorldWise is our final project for the undergraduate course
+        **Data Analytics with Python**. Hope you enjoy exploring it!
+        """)
+        left, middle, right = st.columns([1, 2, 1])
+    with middle:
+        st.image(project_root / "images" / "GroupPhoto.jpg", width=350, caption="Tea, Ivana & Mila - First Meeting")
     with st.expander("data and sources"):
-        st.write("placeholder")
+        st.write(""" All our data comes from free, public sources, like
+        **[World Bank Open Data](https://data.worldbank.org)**, **[UN](https://www.un.org/en/library/page/databases)** and **[GeoNames](https://www.geonames.org/)** platform.
+        We combined geographic data with socioeconomic indicators like
+        unemployment and urban population, cleaned it up, and matched it by country.
+
+        Some countries or years may be missing where no data was available.
+        And remember: correlation ≠ causation! """)
 
 

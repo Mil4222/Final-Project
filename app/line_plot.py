@@ -15,12 +15,27 @@ import streamlit as st
 # !test line: shows whether this file is executed at all
 # st.write("line_plot.py is running")
 
+st.markdown(
+    """
+    <style>
+    [class*="st-key-box_style_"] {
+        background-color: #FFFDF7;
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
 # -----------------
 # settings for page
 # -----------------
 
 DATA_PATH = Path(__file__).parent.parent / "data" / \
     "data_clean_final" / "final_clean.csv"
+
 # not absolute path for compatibiliy reason
 # path built from where code file is not dependent on terminal or computer
 
@@ -130,14 +145,15 @@ with st.container(border=False):  # NO framed box for title
         "Choose a variable, a country and a time span to see how they developed.")
 
 # ----------------------
-# conatiner for settings
+# container for settings
 # ----------------------
 
 # all years in the data, ascending (1960 ... 2025)
 years = sorted(df["year"].unique())
 countries = sorted(df["country"].unique())  # all country names, A to Z
 
-with st.container(border=False):  # NON framed box that holds all controls
+# framed box that holds all controls
+with st.container(border=True, key="box_style_1"):
     st.subheader("Settings")  # heading inside the box
 
     # two columns; the right one is twice as wide
@@ -211,12 +227,12 @@ else:  # one line per continent
     plot_data = (  # compute the average of each continent in each year
         in_range.groupby(["continent_name", "year"], as_index=False)[
             variable]  # group by continent and year
-        .mean()  # unweighted mean over the countries in the group ?? ( not sure)
+        .mean()  # simple mean, every country counts the same
     )
     line_col = "continent_name"  # draw one line per continent
 
 # ---------
-# create world verage
+# create world average
 # --------------
 if show_world:
     weight = WEIGHTS.get(variable)  # pop, area or nothing
@@ -253,10 +269,12 @@ has_data = plot_data[variable].notna().any()
 # container for the chart
 # -------------------------------
 
+
 clicked_year = None
 clicked_names = []
 
-with st.container(border=False):  # framed box for the chart
+with st.container(border=True, key="box_style_2"):  # framed box for the chart
+
     # ! chart title: variable and time span, do we want to keep it like this
     st.subheader(f"{VARIABLES[variable]}, {start}–{end}")
 
@@ -286,7 +304,7 @@ with st.container(border=False):  # framed box for the chart
         fig.update_traces(selector=dict(name="World Average"), line=dict(
             color="black", dash="dash"))  # specification how world average line should look
 
-        # hovering shows all lines' values for that year at once; hover over plot and see all countries
+        # hover ad click pick the point closest, 100 pixels away
         fig.update_layout(hovermode="closest", hoverdistance=100)
 
         # show the chart on the page, with built in features
@@ -300,28 +318,28 @@ with st.container(border=False):  # framed box for the chart
             # clicked_name = points[0]["legendgroup"]
             # clicked_year = int(points[0]["x"])
             clicked_year = int(points[0]["x"])
-            # because unfiied hover, click selects all, user pics
+
             for point in points:
                 name = point["legendgroup"]
                 if name not in clicked_names:
                     clicked_names.append(name)
 
-        #! rows with a real value (only used for caption)
-        valid = plot_data.dropna(subset=[variable])
-        # first year w data in selection
-        first_year = int(valid["year"].min())
-        # last year with data in the selction
-        last_year = int(valid["year"].max())
+            #! rows with a real value (only used for caption)
+        # valid = plot_data.dropna(subset=[variable])
+        # # first year w data in selection
+        # first_year = int(valid["year"].min())
+        # # last year with data in the selction
+        # last_year = int(valid["year"].max())
 
        # TODO: information icon explanation that data shown from year x to y. gaps in line mean missing data. world aerag weighed by populagion or area per suare km. source: world band qwdi, undp human development report
 
 
-# on_select="rerun": clicking a point reruns the page and tels us which point was clicked
+# on_select="rerun": clicking a point reruns the page and tells us which point was clicked
 
 
 # details for the clicked point
 
-# text fir icon button
+# text for icon button
 LIMITATIONS = """
 - **Data:** World Bank and UNDP. Some values are estimates and can change later.
 - **Gaps:** missing years are shown as gaps in the line.
@@ -334,21 +352,21 @@ LIMITATIONS = """
 
 
 def world_by_year(data, variable):
-    # weighed world av. same calculation as world line
+    # weighted world av. same calculation as world line
     weight = WEIGHTS.get(variable)
 
     # no weight for this variable -> normal average
     if weight is None:
         return data.groupby("year")[variable].mean()
 
-    # no weight normal average
+    # weighted average, sum(valuexweight)/sum(weightƒ)
     rows = data.dropna(subset=[variable, weight]).copy()
     rows["value_x_weight"] = rows[variable] * rows[weight]
     sums = rows.groupby("year")[["value_x_weight", weight]].sum()
     return sums["value_x_weight"]/sums[weight]
 
 
-with st.container(border=True):
+with st.container(border=True, key="box_style_3"):
 
     # info icon w limitations
     with st.popover("Limitations", icon=":material/info:"):
@@ -409,7 +427,7 @@ with st.container(border=True):
         line_data = plot_data[plot_data[line_col] == clicked_name]
         line_data = line_data.dropna(subset=[variable]).sort_values("year")
 
-        # row of clciked year
+        # row of clicked year
         clicked_row = line_data[line_data["year"] == clicked_year]
 
         # the clicked point not in chart or other settings, then stops
@@ -434,13 +452,13 @@ with st.container(border=True):
         highest_year = line_data.loc[line_data[variable].idxmax(), "year"]
 
         with card1.container(border=True):
-            st.markdown(f"**Summary {start}-{end}**")
+            st.markdown(f"**Summary {start}–{end}**")
             st.metric(f"value in {clicked_year}", f"{value:,.2f}")
             st.write(f"average: **{average:,.2f}**")
-            st.write(f"lowest : **{lowest_value:,.2f}** (in {lowest_year})")
+            st.write(f"lowest: **{lowest_value:,.2f}** (in {lowest_year})")
             st.write(f"highest: **{highest_value:,.2f}** (in {highest_year})")
 
-        # card2 shows comaprison between clicked country level to world at this level
+        # card2 shows comparison between clicked country level to world at this level
         world = world_by_year(df, variable).dropna()
         first_world_year = world.index[0]
         last_world_year = world.index[-1]

@@ -5,8 +5,23 @@ import plotly.express as px
 
 from pathlib import Path
 
+
 DATA_PATH= DATA_PATH = Path(__file__).parent.parent / "data" / \
     "data_clean_final" / "final_clean.csv"
+
+st.markdown(
+    """
+    <style>
+    [class*="st-key-box_style_"] {
+        background-color: #FFFDF7;
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 # defining GEO and SE variables
 
@@ -19,14 +34,14 @@ GEO_VARS={
 
 # SE - how people live (population is left out because it will show through size of the dot)
 SOCIO_VARS = {
-    "constant_gdp_capita": "GDP per capita (US$)",
+    "constant_gdp_capita": "GDP per capita (constant 2015 US$)",
     "hdi": "Human Development Index (0-1)",
-    "life_expectancy": "Life expectancy (years)",
-    "unemployment_rate": "Unemployment rate (%)",
+    "life_expectancy": "Life expectancy at birth (years)",
+    "unemployment_rate": "Adult unemployment rate (%)",
     "urban_pop_perc": "Urban population (% of total)",
     "median_age": "Median age (years)",
-    "mean_edu_year": "Mean years of schooling",
-    "pm2.5_pollution": "Air pollution, PM2.5 (µg/m³)" }
+    "mean_edu_year": "Average years of schooling among adults",
+    "pm2.5_pollution": "Air pollution, average annual PM2.5 exposure (µg/m³)" }
 
 # removed secondary edu years: the variable described the offical length, not how eduacated people are
 
@@ -85,7 +100,7 @@ for i, (text, qx, qy) in enumerate(QUESTIONS):
                   use_container_width=True)
 # container 1
 
-with st.container(border=True):
+with st.container(border=True, key="box_style_1"):
     col1, col2, col3 = st.columns(3)
 
 # dropdown 1 - GEO
@@ -128,7 +143,7 @@ y_vals = np.log10(data[y]) if log_y else data[y]
 
 # container 2: scatter plot
 
-with st.container(border=True):
+with st.container(border=True, key="box_style_2"):
     fig = px.scatter(
         data,
         x=x,
@@ -172,8 +187,7 @@ with st.container(border=True):
 
     # clickable
     event = st.plotly_chart(fig, on_select="rerun", selection_mode="points")
-    st.caption("Dot size = population " \
-    " Dashed red line = trend")
+    st.caption("Dot size = population, Dashed red line = trend")
 
 # -----------------------------
 # container 3: correlation, outliers, info card
@@ -183,7 +197,7 @@ col_corr, col_out, col_card = st.columns(3)
 
 # card 1: correlation
 with col_corr:
-    with st.container(border=True, height=300):
+    with st.container(border=True, height=300, key="box_style_3"):
         st.caption("WHAT THIS SHOWS")
         if len(data) < 50:  # correlation makes no sense with too few countries
             st.warning("Fewer than 50 countries have data for this year. "
@@ -205,7 +219,7 @@ for p in event.selection.points:
 
 # NEW card 2: outliers = the 3 countries furthest from the trend line
 with col_out:
-    with st.container(border=True, height=300):
+    with st.container(border=True, height=300, key="box_style_4"):
         st.caption("BIGGEST OUTLIERS")
         if len(data) >= 50:
             outliers = data.loc[data["residual"].abs().nlargest(3).index]
@@ -216,7 +230,7 @@ with col_out:
 
 # NEW card 3: the clicked country
 with col_card:
-    with st.container(border=True, height=300):
+    with st.container(border=True, height=300, key="box_style_5"):
         st.caption(country.upper())
         row = data[data["country"] == country]
         if row.empty:

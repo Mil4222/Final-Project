@@ -1,7 +1,9 @@
 [theme]
 base = "light"
-primaryColor = "#5A855A"
-backgroundColor = "#E9FCEA"
-secondaryBackgroundColor = "#EDEBCA"
+primaryColor = "#25811e"
+backgroundColor = "#ebebe8"
+secondaryBackgroundColor = "#c4ecaf"
 textColor = "#3F4438"
 
+font = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap"
+headingFont = "Nunito:https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap"

@@ -1,26 +1,53 @@
 import pandas as pd
 import streamlit as st
 from pathlib import Path
-
+import base64
 # run game: streamlit run "app/guess_game.py"
 # Import data 
 project_root = Path(__file__).resolve().parents[1]
 data_path = project_root / "data" / "data_clean_final" / "final_clean.csv"
 flag_path = project_root / "data" / "webscrape" / "flags.csv" # add flags --> I want to add them to the country card
+map_path = project_root / "images" / "map_image.jpg"
 
 @st.cache_data
 def load_data(path):
     df = pd.read_csv(path, keep_default_na=False, na_values=[""])
+    flags = pd.read_csv(flag_path)
     return df
 
 df = load_data(data_path)
-flags = pd.read_csv(flag_path)
+flags = load_data(flag_path)
 
-# create hemisphere variable (north True, south false)
-df["hemi"] = df["capital_latitude"] >= 0
-df["hemi"] = df["hemi"].replace({True: "Northern", False: "Southern"})
+# map background -> convert it to base 64
+def get_base64_image(path):
+    image_bytes = path.read_bytes()
+    return base64.b64encode(image_bytes).decode()
+
+map_base64 = get_base64_image(map_path)
+
+# add background with css (add blur so it's not super distracting)
+st.markdown(
+    f"""
+    <style>
+    .stApp {{
+        background-image:
+            linear-gradient(
+                rgba(255, 255, 255, 0.50),
+                rgba(255, 255, 255, 0.50)
+            ),
+            url("data:image/jpeg;base64,{map_base64}");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
 # actual continent names
-df["continent"] =df["continent"].str.replace({"NA": "North America", "SA": "South America", "OC": "Oceania", "EU": "Europe", "AS": "Asia", "AF": "Africa"})
+df["continent"] =df["continent"].replace({"NA": "North America", "SA": "South America", "OC": "Oceania", "EU": "Europe", "AS": "Asia", "AF": "Africa"})
 
 # I have to change because we are doing 2 modes: normal mode, hard mode
 normal_vars = ["iso3", "country", "continent", "population", "constant_gdp_capita", "area_sq_km", "capital_latitude", "capital_longitude"]
@@ -37,23 +64,10 @@ hard_game = hard_game.merge(flags[["iso3", "flag_url"]], on="iso3", how="left")
 # print(hard_game["flag_url"].isna().sum())
 # print(len(hard_game))
 # print(len(normal_game))
+# print(normal_game["iso3"].duplicated().sum())
+# print(hard_game["iso3"].duplicated().sum())
 
 st.set_page_config(layout="wide")
-
-# style for title
-st.markdown(
-    """
-   <style>
-    .st-key-title_card {
-        background-color: #FFFDF7;
-        border-radius: 18px;
-        padding: 20px;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
-    }
-    </style>
-    """,
-    unsafe_allow_html=True
-)
 
 # style for guess container
 st.markdown(
@@ -85,29 +99,98 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+# style for little neutral cards
+st.markdown(
+    """
+    <style>
+    [class*="st-key-neutral_card_"] {
+        background-color: #DBDCDC;
+        color: #222222;
+        padding: 15px;
+        border-radius: 10px;
+        min-height: 100px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        box-sizing: border-box;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)  
+
 # add container/box for the title and instructions
 with st.container(border=False, width="stretch"):
     st.title("Guess the Country")
     st.write("guess the mystery country using the clues")
 
-# important: use st.session_state when something needs to be remembered during the full gamerun
 
+# add game instructions
+with st.expander("How to play and disclaimer", expanded=False):
+
+    st.markdown("""
+    ### Game instructions
+
+    Guess the mystery country by selecting a country and pressing **Guess**. 
+    Use the clues from each attempt to find the correct country.
+
+    There is no limit on the number of attempts.
+    The game ends when you identify the mystery country.
+
+    ### Understanding the clues
+
+    - 🟢 **Correct:** the value matches or is within the accepted tolerance
+    - 🟡 **Close:** the numerical value is close to that of the mystery country
+    - 🔴 **Higher:** the mystery country has a higher value
+    - 🔴 **Lower:** the mystery country has a lower value
+    - 🔴 **Wrong:** the continent does not match
+
+    ### Tolerances
+
+    For most numerical indicators:
+
+    - Correct: within 5% of the target value.
+    - Close: more than 5%, but within 10%.
+
+    For urban population:
+
+    - Correct: within 2 percentage points.
+    - Close: more than 2, but within 4 percentage points.
+
+    For HDI:
+    
+     - Correct: within 0.02 HDI points.
+    - Close: more than 0.02, but within 0.04 HDI points.
+
+    ### Normal mode
+
+    - Continent (Africa, Asia, Europe, North America, South America, Oceania)
+    - Area: square kilometers (km²)
+    - Population: inhabitants, displayed in millions
+    - GDP per capita: constant 2015 US dollars
+    - Direction: approximate direction from the guessed capital to the target capital, using a tolerance of 3 degrees for latitude and longitude
+
+    ### Hard mode
+
+    - Continent (Africa, Asia, Europe, North America, South America, Oceania)
+    - Population density: inhabitants per km²
+    - PM2.5 pollution (average annual exposure): micrograms per cubic meter (µg/m³)
+    - Urban population: percentage of total population
+    - HDI: Human Development Index, from 0 to 1
+
+    All indicators refer to the common reference year 2023.
+    Only countries with complete data for the respective game mode are included 
+    (172 in normal mode, 176 in hard mode)
+    """)
+
+# important: use st.session_state when something needs to be remembered during the full gamerun
 # move reset button to the top beside game mode selection
 mode_col, reset_col = st.columns([5, 1])
 
 # choose game mode
 with mode_col:
-    mode = st.segmented_control(
-        "Game mode", 
-        options=["Normal", "Hard"], 
-        default="Normal", 
-        help= """
-            The reference year is 2023.
-
-            172 countries in normal mode. 
-
-            176 countries in hard mode.
-        """)
+    mode = st.segmented_control("Game mode", options=["Normal", "Hard"], default="Normal", required=True)
 
 # reset button (pick another random country)
 with reset_col:
@@ -171,12 +254,12 @@ if not st.session_state.guessed_correctly:
     with st.container(border=True, width="stretch", key="guess_card"):
         st.subheader("make a guess!")
 
-        # search bar
+        # search bar (add key so the guessed country doesn't appear in the search bar after a guess)
         country_list = sorted(game_data["country"].unique())
-        user_guess = st.selectbox("enter a country", options=country_list, index=None, placeholder=placeholder_text)
+        user_guess = st.selectbox("enter a country", options=country_list, index=None, placeholder=placeholder_text, key=f"country_guess_{mode}_{st.session_state.attempts}")
 
         # guess button, then match searched country with country in the data
-        if st.button(button_text):
+        if st.button(button_text, disabled=user_guess is None):
 
             if user_guess is not None:
                 guess = game_data[game_data["country"] == user_guess].iloc[0]
@@ -184,12 +267,6 @@ if not st.session_state.guessed_correctly:
 
                 # compare normal mode
                 if mode == "Normal":
-
-                    # compare emispehere --> normal mode still too difficult
-                    # if guess["hemi"] == st.session_state.target["hemi"]:
-                        # hemi_result = "correct"
-                    # else:
-                       #  hemi_result = "wrong"
                     
                     # compare continent -> use continent instead
                     if guess["continent"] == st.session_state.target["continent"]:
@@ -240,6 +317,7 @@ if not st.session_state.guessed_correctly:
                     # compare latitude -> 3 tolerance 
                     lat_diff = st.session_state.target["capital_latitude"] - guess["capital_latitude"]
                     lon_diff = st.session_state.target["capital_longitude"] - guess["capital_longitude"]
+                    lon_diff = (lon_diff + 180) % 360 - 180 # normalize longitude difference to -180 to 180 to solve east-west wrapping
                     tolerance = 3
                         
                     if lat_diff > tolerance:
@@ -313,10 +391,10 @@ if not st.session_state.guessed_correctly:
                     else:
                         density_result = "lower"
 
-                    # Compare hdi -> 5% tolerance
+                    # Compare hdi -> use fixed tolerance since it's 0-1
                     difference = abs(guess["hdi"] - st.session_state.target["hdi"])
-                    tolerance = st.session_state.target["hdi"] * 0.05
-                    close_tolerance = st.session_state.target["hdi"] * 0.10
+                    tolerance = 0.02
+                    close_tolerance = 0.04
                     if difference <= tolerance:
                         hdi_result = "correct"
                     elif difference <= close_tolerance:
@@ -381,10 +459,14 @@ if not st.session_state.guessed_correctly:
     
                 # win condition 
                 if guess["country"] == st.session_state.target["country"]:
-                    st.success(f"you win in {st.session_state.attempts} guesses!")
                     st.session_state.guessed_correctly = True
-                else:
-                    st.info("Wrong! Choose another country above and press **Guess again**.")
+                st.rerun()
+
+if st.session_state.guessed_correctly:
+    st.success(f"You win in {st.session_state.attempts} guesses!")
+
+elif st.session_state.attempts > 0:
+    st.info("Wrong! Choose another country and press Guess again.")
 
 # display game history table (only after each guess) -> problem: the game should not look like this
 
@@ -394,8 +476,10 @@ def result_card(value, result):
         background = "#bbedb6"
     elif result in ["wrong", "higher", "lower"]:
         background = "#f7a49c"
-    else:
+    elif result == "close":
         background = "#fcee9f"
+    else:
+        background = "#DBDCDC"
 
     st.markdown(
         f"""
@@ -419,28 +503,6 @@ def result_card(value, result):
         unsafe_allow_html=True
     )
 
-    # style for little neutral cards
-    st.markdown(
-        """
-        <style>
-        [class*="st-key-neutral_card_"] {
-            background-color: #DBDCDC;
-            color: #222222;
-            padding: 15px;
-            border-radius: 10px;
-            min-height: 100px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            text-align: center;
-            box-sizing: border-box;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True
-    )  
-
-
 # now i will use the game history to create the UI -> use st.columns to create one row for each guess
 # add also column headers
 # add container for the game history/clues
@@ -459,7 +521,7 @@ if st.session_state.history:
 
             # rows -> add container for each clue
             for i, row in enumerate(st.session_state.history):
-                cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
+                cols = st.columns(6, gap="medium")
 
                 with cols[0].container(border=False, key=f"neutral_card_1_{i}"):
                     st.markdown(
@@ -480,7 +542,7 @@ if st.session_state.history:
                 with cols[4]:
                     result_card(f'${row["GDP per capita"]["value"]:,.0f}', row["GDP per capita"]["result"])
                 with cols[5].container(border=False, key=f"neutral_card_2_{i}"):
-                    st.markdown(f"**{row["Direction"]}**")
+                    st.markdown(f"**{row['Direction']}**")
 
                 st.space("xsmall") # space between cards (vertically)
                 
@@ -494,7 +556,7 @@ if st.session_state.history:
         
             # rows -> add container for each clue
             for i, row in enumerate(st.session_state.history):
-                cols = st.columns([1.40, 1.40, 1.40, 1.40, 1.40, 1.40], gap="medium")
+                cols = st.columns(6, gap="medium")
         
                 with cols[0].container(border=False, key=f"neutral_card_3_{i}"):
                     st.markdown(
