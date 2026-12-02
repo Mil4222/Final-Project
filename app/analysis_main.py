@@ -34,14 +34,14 @@ GEO_VARS={
 
 # SE - how people live (population is left out because it will show through size of the dot)
 SOCIO_VARS = {
-    "constant_gdp_capita": "GDP per capita (US$)",
+    "constant_gdp_capita": "GDP per capita (constant 2015 US$)",
     "hdi": "Human Development Index (0-1)",
-    "life_expectancy": "Life expectancy (years)",
-    "unemployment_rate": "Unemployment rate (%)",
+    "life_expectancy": "Life expectancy at birth (years)",
+    "unemployment_rate": "Adult unemployment rate (%)",
     "urban_pop_perc": "Urban population (% of total)",
     "median_age": "Median age (years)",
-    "mean_edu_year": "Mean years of schooling",
-    "pm2.5_pollution": "Air pollution, PM2.5 (µg/m³)" }
+    "mean_edu_year": "Average years of schooling among adults",
+    "pm2.5_pollution": "Air pollution, average annual PM2.5 exposure (µg/m³)" }
 
 # removed secondary edu years: the variable described the offical length, not how eduacated people are
 
