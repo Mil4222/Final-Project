@@ -27,6 +27,9 @@ def load_data(path):
 
 df = load_data(data_path)
 
+# restrict to 1990–2023 because of too many missing variables
+df = df[df["year"].between(1990, 2023)].copy()
+
 st.set_page_config(layout="wide")
 
 # style for setting container
@@ -67,8 +70,8 @@ df["log_area_sq_km"] = np.log(df["area_sq_km"])
 df["log_population"] = np.log(df["population"])
 df["log_pop_density"] = np.log(df["pop_density"])
 
-log_columns = ["log_constant_gdp_capita", "log_area_sq_km", "log_population", "log_pop_density"]
-print(df[log_columns].isin([np.inf, -np.inf]).sum())
+# log_columns = ["log_constant_gdp_capita", "log_area_sq_km", "log_population", "log_pop_density"]
+# print(df[log_columns].isin([np.inf, -np.inf]).sum())
 
 # possible variables cross
 cross_vars = {
@@ -151,15 +154,15 @@ outcome_units = {
 # would be nice to add a continent control for geographic questions (only for cross -> it's time invariant)
 cross_questions = {
     "Is distance from the equator associated with HDI across countries?": {"y": "hdi", "x": "distance_equator", "controls": ["log_population", "log_area_sq_km", "continent"]},
+    "Is distance from the equator associated with median age across countries?": {"y": "median_age", "x": "distance_equator", "controls": ["log_area_sq_km", "log_population", "continent", "log_constant_gdp_capita"]},
     "Is forest coverage associated with air pollution across countries?": {"y": "pm25_pollution", "x": "forest_ratio", "controls": ["urban_pop_perc", "log_population", "continent", "log_constant_gdp_capita"]},
     "Is air pollution associated with life expectancy across countries?": {"y": "life_expectancy", "x": "pm25_pollution", "controls": ["log_constant_gdp_capita", "urban_pop_perc", "mean_edu_year", "continent"]},
-    "Is population density related to GDP per capita across countries?": {"y": "log_constant_gdp_capita", "x": "log_pop_density", "controls": ["urban_pop_perc", "continent", "distance_equator"]},
-    "Is distance from the equator associated with median age across countries?": {"y": "median_age", "x": "distance_equator", "controls": ["log_area_sq_km", "log_population", "continent"]}
+    "Is population density related to GDP per capita across countries?": {"y": "log_constant_gdp_capita", "x": "log_pop_density", "controls": ["urban_pop_perc", "continent", "distance_equator"]}
 }
 
 panel_questions = {
-    "Is urbanization associated with HDI over time?": {"y": "hdi", "x": "urban_pop_perc", "controls": ["pm25_pollution", "log_population"]},
     "Is GDP per capita associated with life expectancy over time?": {"y": "life_expectancy", "x": "log_constant_gdp_capita", "controls": ["urban_pop_perc", "pm25_pollution", "mean_edu_year"]},
+    "Is urbanization associated with HDI over time?": {"y": "hdi", "x": "urban_pop_perc", "controls": ["pm25_pollution", "log_population"]},
     "Is pollution associated with life expectancy over time?": {"y": "life_expectancy", "x": "pm25_pollution","controls": ["log_constant_gdp_capita", "urban_pop_perc", "mean_edu_year"]},
     "Is education associated with GDP per capita over time?": {"y": "log_constant_gdp_capita", "x": "mean_edu_year", "controls": ["log_population", "urban_pop_perc"]},
     "Is urbanization associated with unemployment over time?": {"y": "unemployment_rate", "x": "urban_pop_perc", "controls": ["log_population"]}
@@ -257,10 +260,20 @@ if model_choice == "Cross-sectional":
         
             **Robust (HC1):** Allows the error variance to differ across observations.
                     """)
-            if se_choice == "Classical":
-                model = smf.ols(formula=formula, data=model_data).fit()
-            else:
-                model = smf.ols(formula=formula, data=model_data).fit(cov_type="HC1")
+            
+        if se_choice == "Classical":
+            model = smf.ols(formula=formula, data=model_data).fit()
+        else:
+            model = smf.ols(formula=formula, data=model_data).fit(cov_type="HC1")
+
+        # Check the fitted model
+        if model.df_resid <= 0:
+            st.warning("Insufficient residual degrees of freedom.")
+            st.stop()
+
+        if model.model.rank < len(model.params):
+            st.warning("The regression model is rank-deficient.")
+            st.stop()
 
         # get regression results
         coef = model.params[x_var]
@@ -268,6 +281,11 @@ if model_choice == "Cross-sectional":
         p_value = model.pvalues[x_var]
         r_squared = model.rsquared
         obs = int(model.nobs)
+
+        # Check that regression results are finite
+        if not np.isfinite([coef, se, p_value, r_squared]).all():
+            st.warning("Regression results cannot be evaluated.")
+            st.stop()
 
         # display regression results
         cols = st.columns(2)
@@ -295,7 +313,6 @@ if model_choice == "Cross-sectional":
                 controls_text = f"{len(selected_controls)} additional control(s)"
             x_logged = x_var.startswith("log_")
             y_logged = y_var.startswith("log_")
-            percentage_change = 100 * np.expm1(coef) # approximations for log y
 
             st.subheader("Interpretation:")
         
@@ -317,6 +334,7 @@ if model_choice == "Cross-sectional":
                     st.write("**Magnitude:** no association")
 
             elif not x_logged and y_logged: #log-level
+                percentage_change = 100 * np.expm1(coef) # exact percentage change on the exponentiated fitted log scale
                 if coef > 0:
                     st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {percentage_change:.3f}% increase in {y_name}")
                 elif coef < 0:
@@ -378,11 +396,31 @@ else:
             x_var = question_info["x"]
             y_var = question_info["y"]
             available_controls = question_info["controls"]
-            selected_controls = st.multiselect("Add controls", options=available_controls, format_func=lambda x: panel_vars[x], default=[])
+            selected_controls = st.multiselect(
+                "Add controls", 
+                options=available_controls, 
+                format_func=lambda x: panel_vars[x], 
+                default=[],
+                help="""
+                    Controls account for other observed characteristics that may be related to both variables.
+                    They help to see if the association remains after these differences are taken into account.
+                    Adding controls may change the coefficient, the sample size and the statistical significance.
+                    Results remain associative, not causal.
+                    """)
 
             # keep variables for regression data and remove missing 
             needed_vars = [y_var, x_var] + selected_controls + ["country", "year"]
             model_data = df[needed_vars].dropna().copy()
+
+        # stop the model if there are no observations
+        if model_data.empty:
+            st.warning("No observations are available for this specification.")
+            st.stop()
+        
+        # stop the model if there are very few obersvations
+        if len(model_data) <= 2 + len(selected_controls):
+            st.warning("Not enough observations to estimate this model.")
+            st.stop()
 
         cols = st.columns(2)
         with cols[0]:
@@ -427,18 +465,26 @@ else:
             Often appropriate for country-level panel data because repeated observations of the same 
             country may have correlated errors
             """)
-            if se_choice == "Classical":
-                model = smf.ols(formula=formula, data=model_data).fit()
-            elif se_choice == "Robust (HC1)":
-                model = smf.ols(formula=formula, data=model_data).fit(cov_type="HC1")
-            else:
-                model = smf.ols(formula=formula, data=model_data).fit(cov_type="cluster", cov_kwds={"groups": model_data["country"]})
+        
+        if se_choice == "Classical":
+            model = smf.ols(formula=formula, data=model_data).fit()
+        elif se_choice == "Robust (HC1)":
+            model = smf.ols(formula=formula, data=model_data).fit(cov_type="HC1")
+        else:
+            # avoid error if there are not enough countries before estimation (probably not useful but still)
+            if model_data["country"].nunique() < 2:
+                st.warning("Not enough countries for clustered standard errors.")
+                st.stop()
+            model = smf.ols(formula=formula, data=model_data).fit(cov_type="cluster", cov_kwds={"groups": model_data["country"]})
 
-            # avoid error if there are not enough countries (probably not useful but still)
-            if se_choice == "Clustered by country":
-                if model_data["country"].nunique() < 2:
-                    st.warning("Not enough countries for clustered standard errors.")
-                    st.stop()
+        # Check the fitted model
+        if model.df_resid <= 0:
+            st.warning("Insufficient residual degrees of freedom.")
+            st.stop()
+
+        if model.model.rank < len(model.params):
+            st.warning("The regression model is rank-deficient.")
+            st.stop()
 
         # get regression results
         coef = model.params[x_var]
@@ -446,12 +492,18 @@ else:
         p_value = model.pvalues[x_var]
         r_squared = model.rsquared
         obs = int(model.nobs)
+
+        # Check that regression results are finite
+        if not np.isfinite([coef, se, p_value, r_squared]).all():
+            st.warning("Regression results cannot be evaluated.")
+            st.stop()
             
         cols = st.columns(2)
         with cols[0].container(border=True):
             st.subheader("Model results")
             st.write("**Observations:**", obs)
             st.write("**Countries:**", model_data["country"].nunique())
+            st.write("**Period:**", f'{model_data["year"].min()}–{model_data["year"].max()}')
             st.write("**Coefficient:**", f"{coef:.4g}")
             st.write("**Standard error:**", f"{se:.4g}")
             if p_value < 0.001:
@@ -481,7 +533,6 @@ else:
                 fe_text = "without fixed effects"
             x_logged = x_var.startswith("log_")
             y_logged = y_var.startswith("log_")
-            percentage_change = 100 * np.expm1(coef) # approximations for log y
 
             st.subheader("Interpretation:")
 
@@ -503,6 +554,7 @@ else:
                     st.write("**Magnitude:** no association")
                 
             elif not x_logged and y_logged:
+                percentage_change = 100 * np.expm1(coef) # exact percentage change on the exponentiated fitted log scale
                 if coef > 0:
                     st.write("**Magnitude:**", f"a 1 {x_unit} increase in {x_name} is associated with a {percentage_change:.3f}% increase in {y_name}")
                 elif coef < 0:
