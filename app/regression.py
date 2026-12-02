@@ -337,7 +337,7 @@ if model_choice == "Cross-sectional":
                     st.write("**Magnitude:** no association")
 
             if p_value < 0.001:
-                st.write("**Significance:** p < 0.001, the association isstatistically significant at the 0.1% level")
+                st.write("**Significance:** p < 0.001, the association is statistically significant at the 0.1% level")
             elif p_value < 0.01:
                 st.write("**Significance:**", f"p = {p_value:.3f}, the association is statistically significant at the 1% level")
             elif p_value < 0.05:
@@ -517,6 +517,16 @@ else:
                 
     with st.expander("Show full regression output"):
         st.write(model.summary())
+
+    with st.expander("Disclaimer and limitations"):
+        st.write("""
+        The data are observational and at country level, so the models estimate associations not causal effects.
+        The panel is unbalanced because some variables are not available for every country and/or year.
+        Adding controls can reduce the sample substantially, so changes in coefficients may reflect both the controls and a different estimation sample.
+        Two-way fixed effects (country + year FE) absorb a lot of variation, so coefficients can shrink or lose significance when X and Y mostly move with common global trends.
+        Some regressors change slowly over time, which makes within country identification weaker in FE models.
+        The specifications are intentionally simple because the purpose is educational, not to estimate a definitive structural model.
+        """)
     
 
 
