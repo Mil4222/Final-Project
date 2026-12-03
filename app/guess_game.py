@@ -144,7 +144,7 @@ with st.expander("How to play?", expanded=False):
     - 🔴 **Lower:** the mystery country has a lower value
     - 🔴 **Wrong:** the continent does not match
 
-    **Tolerances**
+    **Tolerances:**
     - **For most numerical indicators:** correct within 5% of the target value. Close: more than 5%, but within 10%.
     - **For urban population:** correct within 2 percentage points. Close: more than 2, but within 4 percentage points.
     - **For HDI:** correct within 0.02 HDI points. Close: more than 0.02, but within 0.04 HDI points.
@@ -152,13 +152,13 @@ with st.expander("How to play?", expanded=False):
     **Normal mode variables:**
     - Continent (Africa, Asia, Europe, North America, South America, Oceania)
     - Area: square kilometers (km²)
-    - Population: inhabitants, displayed in millions
+    - Population: people, in millions
     - GDP per capita: constant 2015 US dollars
     - Direction: approximate direction from the guessed capital to the target capital, using a tolerance of 3 degrees for latitude and longitude
 
     **Hard mode variables:**
     - Continent (Africa, Asia, Europe, North America, South America, Oceania)
-    - Population density: inhabitants per km²
+    - Population density: people per km²
     - PM2.5 pollution (average annual exposure): micrograms per cubic meter (µg/m³)
     - Urban population: percentage of total population
     - HDI: Human Development Index, from 0 to 1
@@ -238,11 +238,11 @@ if not st.session_state.guessed_correctly:
 
     # add container for the input (man I should I have done this beforee :/)
     with st.container(border=True, width="stretch", key="guess_card"):
-        st.subheader("make a guess!")
+        st.subheader("Make a guess!")
 
         # search bar (add key so the guessed country doesn't appear in the search bar after a guess)
         country_list = sorted(game_data["country"].unique())
-        user_guess = st.selectbox("enter a country", options=country_list, index=None, placeholder=placeholder_text, key=f"country_guess_{mode}_{st.session_state.attempts}")
+        user_guess = st.selectbox("Enter a country", options=country_list, index=None, placeholder=placeholder_text, key=f"country_guess_{mode}_{st.session_state.attempts}")
 
         # guess button, then match searched country with country in the data
         if st.button(button_text, disabled=user_guess is None):
