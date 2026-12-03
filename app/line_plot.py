@@ -47,17 +47,17 @@ DATA_PATH = Path(__file__).parent.parent / "data" / \
 # ----------------------------------------------------------------------
 
 VARIABLES = {
-    "life_expectancy": "Life expectancy (years)",  # life expectancy at birth
+    "life_expectancy": "Life expectancy at birth (years)",
     # not adjusted for inflation
     "current_gdp_capita": "GDP per capita (current US$)",
     # inflation adjusted income per person in us dollars
     "constant_gdp_capita": "GDP per capita (constant 2015 US$)",
-    # ! duration by law ?
-    "secondary_edu_years": "Secondary Schooling (years) by law",
-    "mean_edu_year": "Average completed schooling years in adults over 25",
+    # official length of secondary school
+    "secondary_edu_years": "Secondary education duration (years)",
+    "mean_edu_year": "Average years of schooling (adults 25+)",
     "hdi": "Human Development Index (0–1)",  # UNDP HDI
     # share of the labour force without a job
-    "unemployment_rate": "Unemployment rate (%)",
+    "unemployment_rate": "Unemployment rate (% of labor force)",
     # share of people living in cities
     "urban_pop_perc": "Urban population (% of total)",
     # yearly growth of the urban population
@@ -65,15 +65,15 @@ VARIABLES = {
     # fine-particle air pollution
     "pm2.5_pollution": "PM2.5 air pollution (µg/m³)",
     # share of land covered by forest
-    "forest_ratio": "Forest cover (% of land area)",
+    "forest_ratio": "Forest area (% of land area)",
     # half the population is older, half is younger
     "median_age": "Median age (years)",
     # people per square kilometre
     "pop_density": "Population density (people per km²)",
-    "population": "Population",  # total number of people
-    "urban_pop_total": "Urban population",  # number of people living in cities
+    "population": "Population (people)",  # total number of people
+    "urban_pop_total": "Urban population (people)",  # number of people living in cities
     # number of people living in rural areas
-    "rural_population": "Rural population",
+    "rural_population": "Rural population (people)",
 }
 # World Average weights
 WEIGHTS = {
