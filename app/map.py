@@ -134,7 +134,7 @@ LIMITATIONS = """
 # title
 with st.container(border=False):
     st.title("Explore the world")
-    st.write("click on a country to see the data for that country")
+    st.caption("Click on a country to see the data for that country")
 
 # info icon w limitations
 with st.popover("Limitations", icon=":material/info:"):
@@ -148,7 +148,7 @@ with st.container(border=True, key="setting_card"):
     with cols[0]:
         # choose variable (display the values in the selectbox)
         select_label = st.selectbox(
-            "choose an indicator", options=list(map_vars.values()))
+            "Choose an variable", options=list(map_vars.values()))
 
         for key, label in map_vars.items():  # changed
             if label == select_label:
@@ -156,7 +156,7 @@ with st.container(border=True, key="setting_card"):
 
     with cols[1]:
         # choose year
-        year = st.slider("choose a year", min_value=int(df["year"].min()), max_value=int(
+        year = st.slider("Choose a year", min_value=int(df["year"].min()), max_value=int(
             df["year"].max()), value=2023, help="Many indicators only cover 1990-2023")
 
     # data for each selected year

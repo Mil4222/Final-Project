@@ -117,7 +117,7 @@ with col2:
 # dropdown 3 - YEARS
 years = sorted(df["year"].unique())
 with col3:
-        year = st.select_slider("Year",options=years,
+        year = st.select_slider("Choose a year",options=years,
             value=2020 if 2020 in years else years[-1],) 
         # slider starting point
 
