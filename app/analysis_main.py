@@ -25,23 +25,22 @@ st.markdown(
 
 # defining GEO and SE variables
 
-# GEO - facts about location
-GEO_VARS={
-    "distance_equator": "Distance from equator (° latitude)", 
+GEO_VARS = {
+    "distance_equator": "Distance from equator (° latitude)",
     "area_sq_km": "Land area (km²)",
     "pop_density": "Population density (people per km²)",
-    "forest_ratio": "Forest coverage (% of land area)",}
+    "forest_ratio": "Forest area (% of land area)"}
 
 # SE - how people live (population is left out because it will show through size of the dot)
 SOCIO_VARS = {
     "constant_gdp_capita": "GDP per capita (constant 2015 US$)",
-    "hdi": "Human Development Index (0-1)",
+    "hdi": "Human Development Index (0–1)",
     "life_expectancy": "Life expectancy at birth (years)",
-    "unemployment_rate": "Adult unemployment rate (%)",
+    "unemployment_rate": "Unemployment rate (% of labor force)",
     "urban_pop_perc": "Urban population (% of total)",
     "median_age": "Median age (years)",
-    "mean_edu_year": "Average years of schooling among adults",
-    "pm2.5_pollution": "Air pollution, average annual PM2.5 exposure (µg/m³)" }
+    "mean_edu_year": "Average years of schooling (adults 25+)",
+    "pm2.5_pollution": "PM2.5 air pollution (µg/m³)"}
 
 # removed secondary edu years: the variable described the offical length, not how eduacated people are
 

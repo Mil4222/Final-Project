@@ -52,16 +52,16 @@ st.markdown(
 
 # set variables
 map_vars = {
-    "constant_gdp_capita": "GDP per capita (constant 2015 $US)",
-    "hdi": "Human Development Index",
-    "life_expectancy": "Life expectancy (years)",
-    "urban_pop_perc": "Urban population (% of total population)",
-    "pm2.5_pollution": "PM2.5 pollution (mean annual exposure)",
-    "forest_ratio": "Forest coverage (% of total area)",
-    "pop_density": "Population density",
-    "mean_edu_year": "Average years of schooling",
-    "population": "Population (M)",
-    "unemployment_rate": "Unemployment rate (% of total labor force)",
+    "constant_gdp_capita": "GDP per capita (constant 2015 US$)",
+    "hdi": "Human Development Index (0–1)",
+    "life_expectancy": "Life expectancy at birth (years)",
+    "urban_pop_perc": "Urban population (% of total)",
+    "pm2.5_pollution": "PM2.5 air pollution (µg/m³)",
+    "forest_ratio": "Forest area (% of land area)",
+    "pop_density": "Population density (people per km²)",
+    "mean_edu_year": "Average years of schooling (adults 25+)",
+    "population": "Population (millions)",
+    "unemployment_rate": "Unemployment rate (% of labor force)",
     "median_age": "Median age (years)"
 }
 
