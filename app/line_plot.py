@@ -331,6 +331,13 @@ with st.container(border=True, key="box_style_2"):  # framed box for the chart
         # # last year with data in the selction
         # last_year = int(valid["year"].max())
 
+        # years with real data for this variable (the slider goes to the last year in the whole dataset)
+        valid = plot_data.dropna(subset=[variable])
+        first_year = int(valid["year"].min())
+        last_year = int(valid["year"].max())
+        st.caption(
+            f"data for this selection available {first_year}–{last_year}")
+
        # TODO: information icon explanation that data shown from year x to y. gaps in line mean missing data. world aerag weighed by populagion or area per suare km. source: world band qwdi, undp human development report
 
 
