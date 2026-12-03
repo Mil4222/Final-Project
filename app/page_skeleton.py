@@ -10,7 +10,7 @@ import streamlit as st
 
 # settings for the page
 st.set_page_config(
-    page_title="World Wise",  # text shown in the browser tab
+    page_title="WorldWise",  # text shown in the browser tab
     page_icon="🌍",  # icon shown in the browser tab
     layout="wide",  # full screen width
 )
@@ -32,6 +32,25 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# background for all pages: ocean blue -> light green -> sand (colours from the map on the home page)
+# home and game set their own picture background later, so it overwrites this one there
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background: linear-gradient(180deg, #D9F4FF 0%, #EEF7D6 55%, #F8F3DA 100%);
+        background-attachment: fixed;
+    }
+    /* top bar of streamlit transparent, otherwise it shows as a grey band */
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 # sidebar menu
 navigation = st.navigation(
