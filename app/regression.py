@@ -27,6 +27,18 @@ def load_data(path):
 
 df = load_data(data_path)
 
+# cache panel regression estimator because server host is too slow 
+# consrvative limit of 32 different stored results
+@st.cache_data(max_entries=32)
+def fit_regression(formula, model_data, se_choice):
+    if se_choice == "Classical":
+        model = smf.ols(formula=formula, data=model_data).fit()
+    elif se_choice == "Robust (HC1)":
+        model = smf.ols(formula=formula, data=model_data).fit(cov_type="HC1")
+    else:
+        model = smf.ols(formula=formula, data=model_data).fit(cov_type="cluster", cov_kwds={"groups": model_data["country"]})
+    return model
+
 # restrict to 1990–2023 because of too many missing variables
 df = df[df["year"].between(1990, 2023)].copy()
 
@@ -172,8 +184,8 @@ print(df.duplicated(subset=["iso3", "year"]).sum())
 
 # title
 with st.container(border=False):
-    st.title("Regression models")
-    st.write("Change the parameters of the regression model to learn more about the data")
+    st.title("Regression explorer")
+    st.caption("Experiment with different regression models and discover how associations change across specifications")
 
 # model choice (cross-sectional/panel) add required if the model somehow is none just to be sure
 model_choice = st.segmented_control(
@@ -292,7 +304,7 @@ if model_choice == "Cross-sectional":
         with cols[0].container(border=True):
             st.subheader("Model results:")
             st.write("**Observations:**", obs)
-            st.write("**Coefficient:**", f"{coef:.4g}")
+            st.write("**Coefficient:**", f"{coef:.3f}")
             st.write("**Standard error:**", f"{se:.4g}")
             if p_value < 0.001:
                 st.write("**p-value:** < 0.001")
@@ -465,17 +477,9 @@ else:
             Often appropriate for country-level panel data because repeated observations of the same 
             country may have correlated errors
             """)
-        
-        if se_choice == "Classical":
-            model = smf.ols(formula=formula, data=model_data).fit()
-        elif se_choice == "Robust (HC1)":
-            model = smf.ols(formula=formula, data=model_data).fit(cov_type="HC1")
-        else:
-            # avoid error if there are not enough countries before estimation (probably not useful but still)
-            if model_data["country"].nunique() < 2:
-                st.warning("Not enough countries for clustered standard errors.")
-                st.stop()
-            model = smf.ols(formula=formula, data=model_data).fit(cov_type="cluster", cov_kwds={"groups": model_data["country"]})
+
+        # call function to estimate regression 
+        model = fit_regression(formula, model_data, se_choice)
 
         # Check the fitted model
         if model.df_resid <= 0:
@@ -504,7 +508,7 @@ else:
             st.write("**Observations:**", obs)
             st.write("**Countries:**", model_data["country"].nunique())
             st.write("**Period:**", f'{model_data["year"].min()}–{model_data["year"].max()}')
-            st.write("**Coefficient:**", f"{coef:.4g}")
+            st.write("**Coefficient:**", f"{coef:.3f}")
             st.write("**Standard error:**", f"{se:.4g}")
             if p_value < 0.001:
                 st.write("**p-value:** < 0.001")
@@ -617,6 +621,7 @@ with st.expander("Disclaimer and limitations"):
     - Some regressors change slowly over time, which makes within country identification weaker in FE models.
     - In FE models the R-squared displayed includes the explanatory power of any fixed effects.
     - The specifications are intentionally simple because the purpose is educational, not to estimate a definitive structural model.
+    - **Sources:** World Bank, UNDP, GeoNames
     """)
     
 

@@ -123,56 +123,40 @@ st.markdown(
 # add container/box for the title and instructions
 with st.container(border=False, width="stretch"):
     st.title("Guess the Country")
-    st.write("guess the mystery country using the clues")
+    st.caption("Guess the mystery country using the clues")
 
 
 # add game instructions
-with st.expander("How to play and disclaimer", expanded=False):
+with st.expander("How to play?", expanded=False):
 
     st.markdown("""
     ### Game instructions
 
     Guess the mystery country by selecting a country and pressing **Guess**. 
     Use the clues from each attempt to find the correct country.
-
     There is no limit on the number of attempts.
     The game ends when you identify the mystery country.
 
-    ### Understanding the clues
-
+    **The clues:**
     - 🟢 **Correct:** the value matches or is within the accepted tolerance
     - 🟡 **Close:** the numerical value is close to that of the mystery country
     - 🔴 **Higher:** the mystery country has a higher value
     - 🔴 **Lower:** the mystery country has a lower value
     - 🔴 **Wrong:** the continent does not match
 
-    ### Tolerances
+    **Tolerances**
+    - **For most numerical indicators:** correct within 5% of the target value. Close: more than 5%, but within 10%.
+    - **For urban population:** correct within 2 percentage points. Close: more than 2, but within 4 percentage points.
+    - **For HDI:** correct within 0.02 HDI points. Close: more than 0.02, but within 0.04 HDI points.
 
-    For most numerical indicators:
-
-    - Correct: within 5% of the target value.
-    - Close: more than 5%, but within 10%.
-
-    For urban population:
-
-    - Correct: within 2 percentage points.
-    - Close: more than 2, but within 4 percentage points.
-
-    For HDI:
-    
-     - Correct: within 0.02 HDI points.
-    - Close: more than 0.02, but within 0.04 HDI points.
-
-    ### Normal mode
-
+    **Normal mode variables:**
     - Continent (Africa, Asia, Europe, North America, South America, Oceania)
     - Area: square kilometers (km²)
     - Population: inhabitants, displayed in millions
     - GDP per capita: constant 2015 US dollars
     - Direction: approximate direction from the guessed capital to the target capital, using a tolerance of 3 degrees for latitude and longitude
 
-    ### Hard mode
-
+    **Hard mode variables:**
     - Continent (Africa, Asia, Europe, North America, South America, Oceania)
     - Population density: inhabitants per km²
     - PM2.5 pollution (average annual exposure): micrograms per cubic meter (µg/m³)
@@ -182,6 +166,8 @@ with st.expander("How to play and disclaimer", expanded=False):
     All indicators refer to the common reference year 2023.
     Only countries with complete data for the respective game mode are included 
     (172 in normal mode, 176 in hard mode)
+
+    **Sources: World Bank, UNDP, GeoNames**
     """)
 
 # important: use st.session_state when something needs to be remembered during the full gamerun
