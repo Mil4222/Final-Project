@@ -49,7 +49,7 @@ DATA_PATH = Path(__file__).parent.parent / "data" / \
 VARIABLES = {
     "life_expectancy": "Life expectancy at birth (years)",
     # not adjusted for inflation
-    "current_gdp_capita": "GDP per capita (current US$)",
+    # "current_gdp_capita": "GDP per capita (current US$)",
     # inflation adjusted income per person in us dollars
     "constant_gdp_capita": "GDP per capita (constant 2015 US$)",
     # official length of secondary school
@@ -71,7 +71,8 @@ VARIABLES = {
     # people per square kilometre
     "pop_density": "Population density (people per km²)",
     "population": "Population (people)",  # total number of people
-    "urban_pop_total": "Urban population (people)",  # number of people living in cities
+    # number of people living in cities
+    "urban_pop_total": "Urban population (people)",
     # number of people living in rural areas
     "rural_population": "Rural population (people)",
 }
@@ -79,7 +80,7 @@ VARIABLES = {
 WEIGHTS = {
     "life_expectancy": "population",
     "constant_gdp_capita": "population",
-    "current_gdp_capita": "population",
+    # "current_gdp_capita": "population",
     "secondary_edu_years": "population",
     # ! population as approx to adults, young countries too much weight ^...
     "mean_edu_year": "population",
@@ -353,7 +354,6 @@ LIMITATIONS = """
 - **World average:** weighted by population (by area for forest and density). Only countries with data in that year are included.
 - **Continent averages:** simple means, every country counts the same.
 - **Countries:** 176 countries. Small territories, Israel and Palestine are not included.
-- **GDP in current US$** is not adjusted for inflation.
 - **"Where the world was"** compares only one number. It describes, it does not explain why.
 """
 
