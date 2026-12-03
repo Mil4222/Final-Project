@@ -148,7 +148,7 @@ with st.container(border=True, key="setting_card"):
     with cols[0]:
         # choose variable (display the values in the selectbox)
         select_label = st.selectbox(
-            "Choose an variable", options=list(map_vars.values()))
+            "Choose a variable", options=list(map_vars.values()))
 
         for key, label in map_vars.items():  # changed
             if label == select_label:
@@ -195,7 +195,7 @@ if map_data.empty:
         f"no data for {select_label} in {year}. try another year (many indicators cover 1990-2023).")
     st.stop()
 
-# population and density = log scale, tje rest normal scale
+# population and density , gdp per capita= log scale, tje rest normal scale
 if selected_var in log_vars:
     map_data["color_value"] = np.log10(map_data[selected_var])
 else:
