@@ -85,7 +85,7 @@ units = {
 lower_is_better = ["pm2.5_pollution", "unemployment_rate"]
 
 #!variables -log scale for the color, when big differenes
-log_vars = ["population", "pop_density"]
+log_vars = ["population", "pop_density", "constant_gdp_capita"]
 
 # indicators that describe a country's development profile for twin search
 twin_vars = ["life_expectancy", "constant_gdp_capita",
@@ -352,7 +352,7 @@ else:
                 #     "median age and years of schooling"
                 # )
 
-
+# DONE
 # what can we improve:
 # - message for no data
 # - Better hover information (like value with unit of measure) -> still figuring out how
